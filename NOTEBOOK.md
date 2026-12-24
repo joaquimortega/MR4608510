@@ -20,8 +20,11 @@ O. F. Brevig, J. Ortega-Cerdà, K. Seip, *Hilbert points in Hardy spaces*, Algeb
 12. p. 151, proof of Lemma 1.5: "Fix `2 < p < ∞`"; the lemma is stated, true and proved in Lean for `1 ≤ p < ∞`. For `p < 2` one needs that `|φ|^p` is differentiable in the coefficients where `φ ≠ 0`, that is a.e., and a Lipschitz bound.
 13. p. 152, Lemma 5.1: `Φ` is the norm on `𝕋^{d+1}`. In the display for Khinchin's inequality "`c_1z_1+⋯+z_dz_d`" → `c_dz_d`.
 14. p. 153–154, Theorem 6.1: in the last line of `|φ|²` the coefficient is `c_4`, not `c_1c_2c_3`; in the formula for `P(|φ|²φ)`, `c_jz_j` → `c_jz_j³`.
-15. p. 155, Theorem 6.2 for `p = ∞`: after the substitution, `z_3³` is `ζ̄_1ζ̄_2ζ_3³`; the exponents in the printed formula are wrong. "or" → "and" in the second case. The norm is that of `L^∞`: the perturbation in the new variables is not analytic.
+15. p. 154–155, Theorem 6.2 for `p = ∞`: the substitution must be `ζ_1 := z̄_1³z_2³`, not `z̄_1z_2` (`φ/z_1³ = 1+ζ_1+ζ_2` and `z_3³/z_1³ = ζ̄_1ζ_2³`). In the second case "or" → "and". The norm of the function in the variables `ζ` is that of `L^∞`: that function is not analytic.
 16. p. 134, on the iterates: "converge to a unimodular multiple of `z_j`" fails when the largest coefficient is attained more than once (Theorem 1.3 gives fixed points). See 3.
+17. p. 150, before Question 4.1: "to extend Theorem 1.2 to the range `1 ≤ p < 2`" → Theorem 1.4 (Theorem 1.2 holds for all `1 ≤ p < ∞`).
+18. p. 157, (6.7): the exponent of `\overline{ζ_1ζ_2}` is `n-1`, not `n`, and the monomials are `ζ_1^{n-j}ζ_2^{j-n+1}` (as printed, their degree is `-1`; the letters are `ζ`, not `z`). After it, "we obtain (6.8) for `1 ≤ p < ∞`" → (6.6).
+19. p. 139, proof of Theorem 1.1: "`H^p(𝕋^d)`" → `H^p(𝕋)`. p. 139, proof of Corollary 2.4: in the second inclusion `f` is in `T_p ∩ H²(𝕋^d)`.
 
 ## C. Simplifications
 1. **(3.6).** `|φ|^{2n}φ = φ^{n+1} conj(φ)^n` and the multinomial theorem give the coefficient of `z_j` directly, without `A`, `B_{j,k}` and the reduction to `c_j > 0`. (The same computation is used in the paper for (6.3).)
