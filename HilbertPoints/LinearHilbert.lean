@@ -70,7 +70,9 @@ theorem sameModulus_of_isHilbertPoint_two_variables {p : ℝ≥0∞} (hp : 1 ≤
     {c : Fin 2 → ℂ} (h : IsHilbertPoint p (lin c)) : SameModulus c := by
   sorry
 
-/-- **Conjecture 3.1** (open for `d ≥ 3`; it is not used). Theorem 1.4 holds for `1 ≤ p < 2`. -/
+/-- **Conjecture 3.1** of the paper: Theorem 1.4 holds for `1 ≤ p < 2`. It is true for `d = 2`
+(`sameModulus_of_isHilbertPoint_two_variables`) and **false** for `d = 3`
+(`not_conjecture31`). -/
 @[expose] def Conjecture31 : Prop :=
   ∀ (d : ℕ) (p : ℝ), 1 ≤ p → p < 2 → ∀ c : Fin d → ℂ,
     IsHilbertPoint (.ofReal p) (lin c) → SameModulus c

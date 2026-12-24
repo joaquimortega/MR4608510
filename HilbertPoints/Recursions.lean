@@ -35,6 +35,20 @@ theorem coeff_dualFun_sum_add_two (hp : 1 ≤ p) (α : ι →₀ ℤ) :
       coeff (dualFun p (lin 1)) (α - Finsupp.single i 1 + Finsupp.single j 1) := by
   sorry
 
+/-- `∫ |ζ₁ + ζ₂|^a dm₂ = Γ(a + 1) / Γ(a/2 + 1)²` for `a > -1`. -/
+theorem integral_norm_sum_two_rpow {a : ℝ} (ha : -1 < a) :
+    ∫ z, ‖lin (1 : Fin 2 → ℂ) z‖ ^ a ∂haarT (Fin 2) =
+      Real.Gamma (a + 1) / Real.Gamma (a / 2 + 1) ^ 2 := by
+  sorry
+
+/-- The formula (6.7), for `p = 2n + 2`: the coefficients are those of the row `2n + 1` of Pascal's
+triangle. -/
+theorem eq_6_7 (n j : ℕ) :
+    coeff (dualFun (2 * (n + 1)) (lin (1 : Fin 2 → ℂ)))
+      (Finsupp.single 0 (n + 1 - j : ℤ) + Finsupp.single 1 (j - n : ℤ)) =
+        ((2 * n + 1).choose j : ℂ) := by
+  sorry
+
 /-- The formula (6.6): for `1 ≤ p < ∞` and `α₁ + α₂ = 1`, the coefficient of `ζ^α` in
 `|ζ₁ + ζ₂|^{p-2} (ζ₁ + ζ₂)` is `Γ(p) / (Γ(p/2 + α₁) Γ(p/2 + α₂))` (it is `0` at the poles). -/
 theorem eq_6_6 (hp : 1 ≤ p) {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :

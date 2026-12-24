@@ -33,7 +33,7 @@ theorem eq_zero_of_natCast_eq_zero {f : ℂ → ℂ} (hf : DifferentiableOn ℂ 
 theorem differentiableOn_integral_rpow {X : Type*} [MeasurableSpace X]
     {μ : MeasureTheory.Measure X} {F : X → ℝ} {G : X → ℂ} {B : ℝ}
     (hF : MeasureTheory.AEStronglyMeasurable F μ) (hG : MeasureTheory.AEStronglyMeasurable G μ)
-    (hF0 : ∀ x, 0 ≤ F x) (hFB : ∀ x, F x ≤ B)
+    (hF0 : ∀ x, 0 ≤ F x) (hFB : ∀ᵐ x ∂μ, F x ≤ B)
     (hint : ∀ ε : ℝ, 0 < ε → MeasureTheory.Integrable (fun x ↦ (F x ^ (2 * ε) : ℝ) * G x) μ) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ x, (F x : ℂ) ^ (2 * s) * G x ∂μ) {s | 0 < s.re} := by
   sorry

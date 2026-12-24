@@ -35,8 +35,8 @@ structure IsSupportingHyperplane [Fact (1 ≤ p)] (φ : (ι → Circle) → ℂ)
   norm_le : ∀ f ∈ T, eLpNorm φ p (haarT ι) ≤
     eLpNorm (φ + ⇑(f : Lp ℂ p (haarT ι))) p (haarT ι)
 
-/-- The supporting hyperplane `T_p` is well defined for `1 < p < ∞`. -/
-theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hp : 1 < p) (hpt : p ≠ ∞)
+/-- The supporting hyperplane `T_p` is well defined for `1 ≤ p < ∞` (the paper has `1 < p < ∞`). -/
+theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞)
     (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
     ∃! T : Submodule ℂ (hardySubmodule ι p), IsSupportingHyperplane φ T := by
   sorry
@@ -47,10 +47,10 @@ theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hp : 1 < p) (hpt :
   ⟨hf.memLp.toLp f, fun α hα ↦ by
     rw [coeff_congr hf.memLp.coeFn_toLp]; exact hf.coeff_eq_zero α hα⟩
 
-/-- **Corollary 2.4.** Let `1 < p < ∞` and let `φ ∈ H²(𝕋^d) ∩ H^p(𝕋^d)` be nontrivial, with
-supporting hyperplanes `T_p` and `T_2`. Then `φ` is a Hilbert point in `H^p(𝕋^d)` if and only if
-`T_p ∩ H²(𝕋^d) = T_2 ∩ H^p(𝕋^d)`. -/
-theorem corollary_2_4 [Fact (1 ≤ p)] (hp : 1 < p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
+/-- **Corollary 2.4.** Let `1 ≤ p < ∞` (the paper has `1 < p < ∞`) and let
+`φ ∈ H²(𝕋^d) ∩ H^p(𝕋^d)` be nontrivial, with supporting hyperplanes `T_p` and `T_2`. Then
+`φ` is a Hilbert point in `H^p(𝕋^d)` if and only if `T_p ∩ H²(𝕋^d) = T_2 ∩ H^p(𝕋^d)`. -/
+theorem corollary_2_4 [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHardy p φ)
     (hφ2 : MemHardy 2 φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) {Tp : Submodule ℂ (hardySubmodule ι p)}
     {T2 : Submodule ℂ (hardySubmodule ι 2)} (hTp : IsSupportingHyperplane φ Tp)
     (hT2 : IsSupportingHyperplane φ T2) :

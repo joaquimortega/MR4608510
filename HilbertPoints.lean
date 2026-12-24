@@ -7,6 +7,7 @@ module
 
 public import HilbertPoints.Basic
 public import HilbertPoints.Circles
+public import HilbertPoints.Counterexample
 public import HilbertPoints.Critical
 public import HilbertPoints.Defs
 public import HilbertPoints.DiscMeans

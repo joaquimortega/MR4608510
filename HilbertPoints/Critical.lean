@@ -36,13 +36,13 @@ theorem khinchin_pos (hp : 0 < p) {c : ι → ℂ} (hc : c ≠ 0) : 0 < khinchin
   sorry
 
 /-- The derivative of `𝒦_p^p`: `v ↦ p Re ⟨∑ v_j z_j, |φ|^{p-2} φ⟩`, `φ(z) = ∑ c_j z_j`. -/
-theorem exists_hasFDerivAt_khinchin_rpow [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
+theorem exists_hasFDerivAt_khinchin_rpow (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
     ∃ L : (ι → ℂ) →L[ℝ] ℝ, HasFDerivAt (fun x ↦ khinchin p x ^ p) L c ∧
       ∀ v, L v = p * (∑ j, conj (rieszCoeff p c j) * v j).re := by
   sorry
 
 /-- `𝒦_p` is differentiable at `c ≠ 0`, `p ≥ 1`. -/
-theorem exists_hasFDerivAt_khinchin [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
+theorem exists_hasFDerivAt_khinchin (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
     ∃ L : (ι → ℂ) →L[ℝ] ℝ, HasFDerivAt (khinchin p) L c ∧
       ∀ v, L v = khinchin p c ^ (1 - p) * (∑ j, conj (rieszCoeff p c j) * v j).re := by
   sorry

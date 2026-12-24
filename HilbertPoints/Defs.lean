@@ -146,12 +146,12 @@ def norm2 [Fintype ι] (c : ι → ℂ) : ℝ := √(∑ j, ‖c j‖ ^ 2)
 /-! ### The nonlinear projection operator -/
 
 /-- The coefficient of `z_j` in `P(|φ|^{p-2} φ)`, for `φ(z) = ∑ c_i z_i`. -/
-def rieszCoeff [Fintype ι] [DecidableEq ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
+def rieszCoeff [Fintype ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
   coeff (dualFun p (lin c)) (Finsupp.single j 1)
 
 /-- The operator (4.1), `𝒫_p φ = P(|φ|^{p-2} φ) / ‖P(|φ|^{p-2} φ)‖₂`, on the coefficients of the
 `1`-homogeneous polynomials. -/
-def step [Fintype ι] [DecidableEq ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
+def step [Fintype ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
   rieszCoeff p c j / norm2 (rieszCoeff p c)
 
 /-! ### Khinchin's inequality -/

@@ -32,7 +32,7 @@ theorem exists_eLpNorm_top_cubic_sub_lt :
 
 /-- The formula (6.2): `Φ(p)` is the Fourier coefficient of `|ψ|^{p-2} ψ`, `ψ(ζ) = ζ₁ + ζ₂ + ζ₃`, at
 the frequency `(-1, -1, 3)`. -/
-theorem eq_6_2 {p : ℝ} (hp : 1 ≤ p) :
+theorem eq_6_2 (p : ℝ) :
     cubicCoeff p =
       ∫ z : Fin 3 → Circle, dualFun p (lin 1) z * z 0 * z 1 * conj ((z 2 : ℂ) ^ 3)
         ∂haarT (Fin 3) := by
@@ -70,6 +70,12 @@ in `H⁴(𝕋³)`, but not in `H^p(𝕋³)` for any `4 < p ≤ ∞`. -/
 theorem theorem_6_2 :
     IsHilbertPoint 2 cubic ∧ IsHilbertPoint 4 cubic ∧
       ∀ p : ℝ≥0∞, 4 < p → ¬ IsHilbertPoint p cubic := by
+  sorry
+
+/-- There are only finitely many `p < ∞` for which `φ(z) = z₁³ + z₂³ + z₁ z₂ z₃` is a Hilbert point
+in `H^p(𝕋³)` (after Theorem 6.2). -/
+theorem finite_setOf_isHilbertPoint_cubic :
+    {p : ℝ | 1 ≤ p ∧ IsHilbertPoint (.ofReal p) cubic}.Finite := by
   sorry
 
 end HilbertPoints

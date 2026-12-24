@@ -23,6 +23,17 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {p : ℝ}
 
+/-- `𝒦_p(c)` depends only on the moduli of the coefficients. -/
+theorem khinchin_congr (p : ℝ) {c c' : ι → ℂ} (h : ∀ i, ‖c i‖ = ‖c' i‖) :
+    khinchin p c = khinchin p c' := by
+  sorry
+
+/-- Variables with coefficient `0` can be removed, and the others can be permuted. -/
+theorem khinchin_comp_injective (p : ℝ) {κ : Type*} [Fintype κ] {e : κ → ι}
+    (he : Function.Injective e) {c : ι → ℂ} (h : ∀ i ∉ range e, c i = 0) :
+    khinchin p (c ∘ e) = khinchin p c := by
+  sorry
+
 /-- The norm does not change if variables with coefficient `0` are added. -/
 theorem khinchin_snoc_zero (p : ℝ) {d : ℕ} (c : Fin d → ℂ) :
     khinchin p (Fin.snoc c 0 : Fin (d + 1) → ℂ) = khinchin p c := by

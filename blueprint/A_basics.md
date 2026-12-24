@@ -6,7 +6,7 @@
 
 ## `Torus/*`
 Copied from MR4386412: monomials, uniqueness (`ae_eq_of_coeff_eq`), images of the Haar measure (`measurePreserving_monoMap`), averages and Fejér means (`exists_fejer`, `exists_trigPoly_tendsto`), cosets (`IsCoset.isContractiveLp`, `example_2_2`), `isContractiveLp_two`, nonvanishing (`MemHardy.ae_ne_zero`), Shapiro's theorem (`shapiro`).
-**One addition is needed in `Torus/Average`** (public, with docstring): `exists_average_tendsto`, a version of `exists_trigPoly_tendsto` that also gives the probability measures `ν N` with `average (ν N) f =ᵐ trigPoly (c N)` and hence `‖c N α‖ ≤ ‖coeff f α‖` (as `|∫ z^α dν| ≤ 1`). It is already inside the proof there. Used in `memHardy_two_of_dualNorm_lt_top` and `exists_memHardy_exp`.
+**One theorem was added in `Torus/Average`**: `exists_average_tendsto`, a version of `exists_trigPoly_tendsto` that also gives the probability measures `ν N` with `average (ν N) f =ᵐ trigPoly (c N)` and hence `‖c N α‖ ≤ ‖coeff f α‖` (as `|∫ z^α dν| ≤ 1`). It is the first part of the proof there. Used in `memHardy_two_of_dualNorm_lt_top` and `exists_memHardy_exp`.
 
 ## `Basic`
 - `memHardy_trigPoly`: `coeff_trigPoly`; continuous, so in `L^p`. `mono_exponent`: probability space. `add`, `const_mul`, `congr_ae`: linearity of `coeff` (`p ≥ 1` gives integrability; for `const_mul` none is needed).

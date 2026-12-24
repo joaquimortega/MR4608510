@@ -85,7 +85,7 @@ theorem integrable_mul_conj [p.HolderConjugate q] (hf : MemLp f p (haarT ι))
 
 /-- Continuity of `f ↦ ⟨f, g⟩` in `L^p`, for `g ∈ L^q`. -/
 theorem tendsto_pairing [p.HolderConjugate q] {F : ℕ → (ι → Circle) → ℂ}
-    (hF : ∀ N, MemLp (F N) p (haarT ι)) (hf : MemLp f p (haarT ι))
+    (hF : ∀ N, MemLp (F N) p (haarT ι))
     (h : Tendsto (fun N ↦ eLpNorm (f - F N) p (haarT ι)) atTop (𝓝 0))
     (hg : MemLp g q (haarT ι)) : Tendsto (fun N ↦ pairing (F N) g) atTop (𝓝 (pairing f g)) := by
   sorry
@@ -108,7 +108,7 @@ theorem pairing_dualFun (hp : 1 ≤ p) (hpt : p ≠ ∞) (φ : (ι → Circle) �
 
 /-- `‖f‖_p → ‖f‖_∞` as `p → ∞`, on a space of mass `1`. -/
 theorem tendsto_eLpNorm_atTop {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [IsProbabilityMeasure μ] {f : X → ℂ} (hf : AEStronglyMeasurable f μ) :
+    [IsProbabilityMeasure μ] (f : X → ℂ) :
     Tendsto (fun n : ℕ ↦ eLpNorm f n μ) atTop (𝓝 (eLpNorm f ∞ μ)) := by
   sorry
 

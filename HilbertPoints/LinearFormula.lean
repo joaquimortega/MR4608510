@@ -54,7 +54,7 @@ theorem isRieszProj_of_homogeneous {ψ : (ι → Circle) → ℂ} (hψ : Integra
 
 /-- `P(|φ|^{p-2} φ)` is the `1`-homogeneous polynomial with coefficients `rieszCoeff p c`, for
 `φ(z) = ∑ c_j z_j`. -/
-theorem isRieszProj_lin [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) :
+theorem isRieszProj_lin (hp : 1 ≤ p) (c : ι → ℂ) :
     IsRieszProj (dualFun p (lin c)) (lin (rieszCoeff p c)) := by
   sorry
 
@@ -69,6 +69,11 @@ theorem eq_3_7 [DecidableEq ι] (c : ι → ℂ) {f f' : ℝ → ℝ}
           * (2 * r) : ℝ) : ℂ) := by
   sorry
 
+/-- If `c_j = 0`, the function `|φ|^{p-2} φ` does not depend on `z_j`, and its coefficient at `z_j`
+is `0`. -/
+theorem rieszCoeff_eq_zero (p : ℝ) {c : ι → ℂ} {j : ι} (hj : c j = 0) : rieszCoeff p c j = 0 := by
+  sorry
+
 /-- The coefficients of `P(|φ|^{p-2} φ)`, `1 ≤ p < ∞`, for `φ(z) = ∑ c_j z_j`. -/
 theorem rieszCoeff_eq [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) (j : ι) :
     rieszCoeff p c j = p / 2 * c j * radialMean (p - 2) c j := by
@@ -80,6 +85,11 @@ theorem rieszCoeff_eq [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) (j : ι) 
 theorem theorem_1_2 [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) :
     IsRieszProj (dualFun p (lin c))
       fun z ↦ p / 2 * ∑ j, c j * z j * radialMean (p - 2) c j := by
+  sorry
+
+/-- The coefficients of `P(|φ|^{p-2} φ)` depend continuously on those of `φ ≠ 0`. -/
+theorem continuousAt_rieszCoeff (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) (j : ι) :
+    ContinuousAt (fun x ↦ rieszCoeff p x j) c := by
   sorry
 
 end HilbertPoints

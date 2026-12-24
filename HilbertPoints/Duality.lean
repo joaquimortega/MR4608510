@@ -38,6 +38,18 @@ theorem theorem_2_2_a (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0
     IsHilbertPoint p φ ↔ ∃ l : ℝ, 0 < l ∧ IsRieszProj (dualFun p.toReal φ) fun z ↦ l * φ z := by
   sorry
 
+/-- Being a Hilbert point does not depend on the values on a null set. -/
+theorem IsHilbertPoint.congr_ae {ψ : (ι → Circle) → ℂ} (h : IsHilbertPoint p φ)
+    (e : φ =ᵐ[haarT ι] ψ) : IsHilbertPoint p ψ := by
+  sorry
+
+/-- For `p < 2`, it is enough to have (1.1) for the analytic polynomials `f` with `⟨f, φ⟩ = 0`. -/
+theorem isHilbertPoint_of_lt_two (hp : 1 ≤ p) (hp2 : p < 2) (hφ : MemHardy p φ)
+    (h0 : ¬ φ =ᵐ[haarT ι] 0)
+    (h : ∀ c : (ι →₀ ℤ) →₀ ℂ, IsAnalytic c → pairing (trigPoly c) φ = 0 →
+      eLpNorm φ p (haarT ι) ≤ eLpNorm (φ + trigPoly c) p (haarT ι)) : IsHilbertPoint p φ := by
+  sorry
+
 /-- A Hilbert point in `H^p(𝕋^d)` is in `H²(𝕋^d)`. -/
 theorem IsHilbertPoint.memHardy_two (hp : 1 ≤ p) (h : IsHilbertPoint p φ) : MemHardy 2 φ := by
   sorry
@@ -50,6 +62,12 @@ theorem IsHilbertPoint.dualNorm_lt_top (hp : 1 ≤ p) (h : IsHilbertPoint p φ) 
 /-- `H^p(𝕋^d) ∩ (H^p(𝕋^d))* ⊆ H²(𝕋^d)`. -/
 theorem memHardy_two_of_dualNorm_lt_top (hp : 1 ≤ p) (hφ : MemHardy p φ) (h : dualNorm p φ < ∞) :
     MemHardy 2 φ := by
+  sorry
+
+/-- The remark after Theorem 2.2: if `φ ∈ H^p(𝕋^d)` is not in `H²(𝕋^d)`, then `‖φ‖_{(H^p)*} = ∞`, so
+that both sides of the identity in Theorem 2.2 (b) are infinite. -/
+theorem dualNorm_eq_top (hp : 1 ≤ p) (hφ : MemHardy p φ) (h2 : ¬ MemHardy 2 φ) :
+    dualNorm p φ = ∞ := by
   sorry
 
 /-- The relation `⟨f, φ⟩ = 0` at a Hilbert point `φ` in `H^p(𝕋^d)`, `1 ≤ p < ∞`, is the vanishing of

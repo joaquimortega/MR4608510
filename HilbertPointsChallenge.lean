@@ -147,12 +147,12 @@ def SameModulus (c : ι → ℂ) : Prop := ∀ i j, c i ≠ 0 → c j ≠ 0 → 
 def norm2 [Fintype ι] (c : ι → ℂ) : ℝ := √(∑ j, ‖c j‖ ^ 2)
 
 /-- The coefficient of `z_j` in `P(|φ|^{p-2} φ)`, for `φ(z) = ∑ c_i z_i`. -/
-def rieszCoeff [Fintype ι] [DecidableEq ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
+def rieszCoeff [Fintype ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
   coeff (dualFun p (lin c)) (Finsupp.single j 1)
 
 /-- The operator (4.1), `𝒫_p φ = P(|φ|^{p-2} φ) / ‖P(|φ|^{p-2} φ)‖₂`, on the coefficients of the
 `1`-homogeneous polynomials. -/
-def step [Fintype ι] [DecidableEq ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
+def step [Fintype ι] (p : ℝ) (c : ι → ℂ) (j : ι) : ℂ :=
   rieszCoeff p c j / norm2 (rieszCoeff p c)
 
 /-- The functional `𝒦_p(c) = ‖c_1 z_1 + ⋯ + c_d z_d‖_{H^p(𝕋^d)}`. -/
@@ -280,6 +280,34 @@ end
 end
 
 run_cmd do
+  let source := `HilbertPoints.DiscMeans
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public noncomputable section
+
+namespace HilbertPoints
+
+variable {ι : Type*} [Fintype ι] {q : ℝ}
+
+/-- (3.8): interchange of the integrals and rotation invariance. -/
+theorem eq_3_8 (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
+    discMean q a b c = ∫ w, (∫ z : Circle, ‖(‖a * w + b‖ : ℂ) * z + c‖ ^ q ∂haarC) ∂areaD := by
+  sorry
+
+end HilbertPoints
+
+end
+
+end
+
+run_cmd do
   let source := `HilbertPoints.Circles
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -358,7 +386,7 @@ variable {ι : Type*} [Fintype ι] {p : ℝ}
 
 /-- `P(|φ|^{p-2} φ)` is the `1`-homogeneous polynomial with coefficients `rieszCoeff p c`, for
 `φ(z) = ∑ c_j z_j`. -/
-theorem isRieszProj_lin [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) :
+theorem isRieszProj_lin (hp : 1 ≤ p) (c : ι → ℂ) :
     IsRieszProj (dualFun p (lin c)) (lin (rieszCoeff p c)) := by
   sorry
 
@@ -457,6 +485,12 @@ theorem theorem_2_2_a (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0
 
 /-- A Hilbert point in `H^p(𝕋^d)` is in `H²(𝕋^d)`. -/
 theorem IsHilbertPoint.memHardy_two (hp : 1 ≤ p) (h : IsHilbertPoint p φ) : MemHardy 2 φ := by
+  sorry
+
+/-- The remark after Theorem 2.2: if `φ ∈ H^p(𝕋^d)` is not in `H²(𝕋^d)`, then `‖φ‖_{(H^p)*} = ∞`, so
+that both sides of the identity in Theorem 2.2 (b) are infinite. -/
+theorem dualNorm_eq_top (hp : 1 ≤ p) (hφ : MemHardy p φ) (h2 : ¬ MemHardy 2 φ) :
+    dualNorm p φ = ∞ := by
   sorry
 
 /-- The relation `⟨f, φ⟩ = 0` at a Hilbert point `φ` in `H^p(𝕋^d)`, `1 ≤ p < ∞`, is the vanishing of
@@ -566,7 +600,9 @@ theorem sameModulus_of_isHilbertPoint_two_variables {p : ℝ≥0∞} (hp : 1 ≤
     {c : Fin 2 → ℂ} (h : IsHilbertPoint p (lin c)) : SameModulus c := by
   sorry
 
-/-- **Conjecture 3.1** (open for `d ≥ 3`; it is not used). Theorem 1.4 holds for `1 ≤ p < 2`. -/
+/-- **Conjecture 3.1** of the paper: Theorem 1.4 holds for `1 ≤ p < 2`. It is true for `d = 2`
+(`sameModulus_of_isHilbertPoint_two_variables`) and **false** for `d = 3`
+(`not_conjecture31`). -/
 @[expose] def Conjecture31 : Prop :=
   ∀ (d : ℕ) (p : ℝ), 1 ≤ p → p < 2 → ∀ c : Fin d → ℂ,
     IsHilbertPoint (.ofReal p) (lin c) → SameModulus c
@@ -576,6 +612,88 @@ theorem sameModulus_of_isHilbertPoint_two_variables {p : ℝ≥0∞} (hp : 1 ≤
 theorem isHilbertPoint_sum_pow {p : ℝ≥0∞} (hp : 1 ≤ p) {m : ℕ} (hm : 0 < m) {c : ι → ℂ}
     (hc : c ≠ 0) (h : SameModulus c) :
     IsHilbertPoint p fun z : ι → Circle ↦ ∑ j, c j * (z j : ℂ) ^ m := by
+  sorry
+
+end HilbertPoints
+
+end
+
+end
+
+run_cmd do
+  let source := `HilbertPoints.Recursions
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public noncomputable section
+
+namespace HilbertPoints
+
+variable {ι : Type*} [Fintype ι] {p : ℝ}
+
+/-- The coefficients (6.5) of `|ζ_1 + ⋯ + ζ_d|^{p-2} (ζ_1 + ⋯ + ζ_d)` vanish unless
+`α_1 + ⋯ + α_d = 1`. -/
+theorem coeff_dualFun_sum_eq_zero (p : ℝ) {α : ι →₀ ℤ} (hα : ∑ j, α j ≠ 1) :
+    coeff (dualFun p (lin 1)) α = 0 := by
+  sorry
+
+/-- The recursion for the coefficients (6.5), for every `d`:
+`c_{p+2}(α) = ∑_{i,j} c_p(α - e_i + e_j)`. -/
+theorem coeff_dualFun_sum_add_two (hp : 1 ≤ p) (α : ι →₀ ℤ) :
+    coeff (dualFun (p + 2) (lin 1)) α = ∑ i, ∑ j,
+      coeff (dualFun p (lin 1)) (α - Finsupp.single i 1 + Finsupp.single j 1) := by
+  sorry
+
+/-- The formula (6.7), for `p = 2n + 2`: the coefficients are those of the row `2n + 1` of Pascal's
+triangle. -/
+theorem eq_6_7 (n j : ℕ) :
+    coeff (dualFun (2 * (n + 1)) (lin (1 : Fin 2 → ℂ)))
+      (Finsupp.single 0 (n + 1 - j : ℤ) + Finsupp.single 1 (j - n : ℤ)) =
+        ((2 * n + 1).choose j : ℂ) := by
+  sorry
+
+/-- The formula (6.6): for `1 ≤ p < ∞` and `α₁ + α₂ = 1`, the coefficient of `ζ^α` in
+`|ζ₁ + ζ₂|^{p-2} (ζ₁ + ζ₂)` is `Γ(p) / (Γ(p/2 + α₁) Γ(p/2 + α₂))` (it is `0` at the poles). -/
+theorem eq_6_6 (hp : 1 ≤ p) {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :
+    coeff (dualFun p (lin 1)) α =
+      ((Real.Gamma p / (Real.Gamma (p / 2 + α 0) * Real.Gamma (p / 2 + α 1)) : ℝ) : ℂ) := by
+  sorry
+
+end HilbertPoints
+
+end
+
+end
+
+run_cmd do
+  let source := `HilbertPoints.Counterexample
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology
+
+open scoped ENNReal ComplexConjugate
+
+public noncomputable section
+
+namespace HilbertPoints
+
+/-- For every `p < 2` close to `2` there is `0 < b < 1` such that `z₁ + z₂ + b z₃` is a Hilbert
+point in `H^p(𝕋³)`. -/
+theorem eventually_exists_isHilbertPoint :
+    ∀ᶠ p : ℝ in 𝓝[<] 2, ∃ b ∈ Ioo (0 : ℝ) 1, IsHilbertPoint (.ofReal p) (lin ![1, 1, (b : ℂ)]) := by
+  sorry
+
+/-- **Conjecture 3.1 of the paper is false.** -/
+theorem not_conjecture31 : ¬ Conjecture31 := by
   sorry
 
 end HilbertPoints
@@ -637,45 +755,63 @@ namespace HilbertPoints
 variable {ι : Type*} [Fintype ι] {p : ℝ}
 
 /-- `𝒫_p` maps the nonzero `1`-homogeneous polynomials into the unit sphere of `H²(𝕋^d)`. -/
-theorem norm2_step [DecidableEq ι]
+theorem norm2_step
     (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) : norm2 (step p c) = 1 := by
   sorry
 
 /-- `φ` in the unit sphere of the `1`-homogeneous polynomials is a fixed point of `𝒫_p` if and only
 if it is a Hilbert point in `H^p(𝕋^d)`. -/
-theorem step_eq_self_iff [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ} (hc : norm2 c = 1) :
+theorem step_eq_self_iff (hp : 1 ≤ p) {c : ι → ℂ} (hc : norm2 c = 1) :
     step p c = c ↔ IsHilbertPoint (.ofReal p) (lin c) := by
   sorry
 
 /-- Assertion (i): if `c_j = 0`, then `c_j^{(n)} = 0` for every `n`. -/
-theorem iterate_step_eq_zero [DecidableEq ι] (c : ι → ℂ) {j : ι} (hj : c j = 0) (n : ℕ) :
+theorem iterate_step_eq_zero (c : ι → ℂ) {j : ι} (hj : c j = 0) (n : ℕ) :
     (step p)^[n] c j = 0 := by
   sorry
 
 /-- Assertion (ii): if `c_j ≠ 0`, then `c_j^{(n)}` is a positive multiple of `c_j` for every `n`. -/
-theorem exists_iterate_step_eq [DecidableEq ι]
+theorem exists_iterate_step_eq
     (hp : 1 ≤ p) {c : ι → ℂ} {j : ι} (hj : c j ≠ 0) (n : ℕ) :
     ∃ t : ℝ, 0 < t ∧ (step p)^[n] c j = t * c j := by
   sorry
 
 /-- Assertion (iii): if `|c_j| = |c_k|`, then `|c_j^{(n)}| = |c_k^{(n)}|` for every `n`. -/
-theorem norm_iterate_step_eq [DecidableEq ι]
+theorem norm_iterate_step_eq
     (hp : 1 ≤ p) {c : ι → ℂ} {j k : ι} (h : ‖c j‖ = ‖c k‖) (n : ℕ) :
     ‖(step p)^[n] c j‖ = ‖(step p)^[n] c k‖ := by
   sorry
 
 /-- Assertion (iv): if `|c_j| > |c_k|`, then `|c_j^{(n)}| > |c_k^{(n)}|` for every `n`. -/
-theorem norm_iterate_step_lt [DecidableEq ι]
+theorem norm_iterate_step_lt
     (hp : 1 ≤ p) {c : ι → ℂ} {j k : ι} (h : ‖c k‖ < ‖c j‖) (n : ℕ) :
     ‖(step p)^[n] c k‖ < ‖(step p)^[n] c j‖ := by
   sorry
 
+/-- The limit of the iterates for `2 < p < ∞` and an arbitrary `φ₀(z) = ∑ c_j z_j`, not zero (see
+after (1.5)): the normalized Hilbert point whose nonzero coefficients are at the `j` with `c_j ≠ 0`,
+with the arguments of the `c_j`. -/
+theorem tendsto_iterate_step (hp : 2 < p) {c : ι → ℂ} (hc : c ≠ 0) :
+    Tendsto (fun n ↦ (step p)^[n] c) atTop
+      (𝓝 fun j ↦ (√(Nat.card {i // c i ≠ 0}))⁻¹ * (c j / ‖c j‖)) := by
+  sorry
+
 /-- **Theorem 4.2.** Let `2 < p < ∞` and let `φ₀(z) = ∑ c_j z_j` be in the unit sphere of
 `H²(𝕋^d)`, with `c_j ≠ 0` for all `j`. Then `𝒫_p^n φ₀(z) → d^{-1/2} ∑ (c_j / |c_j|) z_j`. -/
-theorem theorem_4_2 [DecidableEq ι]
+theorem theorem_4_2
     (hp : 2 < p) {c : ι → ℂ} (hc : norm2 c = 1) (h0 : ∀ j, c j ≠ 0) :
     Tendsto (fun n ↦ (step p)^[n] c) atTop
       (𝓝 fun j ↦ (√(Fintype.card ι))⁻¹ * (c j / ‖c j‖)) := by
+  sorry
+
+/-- Two variables, `2 < p < ∞`: the largest coefficient decreases. -/
+theorem norm_step_lt_two_variables (hp : 2 < p) {a b : ℂ} (hb : b ≠ 0) (h : ‖b‖ < ‖a‖)
+    (h1 : norm2 ![a, b] = 1) : ‖step p ![a, b] 0‖ < ‖a‖ := by
+  sorry
+
+/-- Two variables, `1 ≤ p < 2`: the largest coefficient increases. -/
+theorem lt_norm_step_two_variables (hp : 1 ≤ p) (hp2 : p < 2) {a b : ℂ} (hb : b ≠ 0)
+    (h : ‖b‖ < ‖a‖) (h1 : norm2 ![a, b] = 1) : ‖a‖ < ‖step p ![a, b] 0‖ := by
   sorry
 
 /-- Two variables, `1 ≤ p < 2`, `|a| = |b| = 1/√2`: `𝒫_p^n φ₀ = φ₀` for `φ₀(z) = a z₁ + b z₂`. (This
@@ -705,24 +841,12 @@ iterates converge to `z₁`? -/
     (∀ j, j ≠ j₀ → c j < c j₀) → norm2 (fun j ↦ (c j : ℂ)) = 1 →
       Tendsto (fun n ↦ (step p)^[n] (fun j ↦ (c j : ℂ))) atTop (𝓝 (Pi.single j₀ (1 : ℂ)))
 
-/-- A stronger form of Question 4.1, where the largest coefficient can be attained several
-times: for `1 ≤ p < 2` and `c_j ≥ 0`, do the iterates converge to `m^{-1/2} ∑_{j ∈ M} z_j`, where
-`M` is the set of the `m` indices with `c_j` maximal? -/
-@[expose] def StrongQuestion41 : Prop :=
-  ∀ (d : ℕ) (p : ℝ), 1 ≤ p → p < 2 → ∀ (c : Fin d → ℝ), (∀ j, 0 ≤ c j) →
-    norm2 (fun j ↦ (c j : ℂ)) = 1 → ∀ M : Finset (Fin d), (∀ j, j ∈ M ↔ ∀ i, c i ≤ c j) →
-      Tendsto (fun n ↦ (step p)^[n] (fun j ↦ (c j : ℂ))) atTop
-        (𝓝 fun j ↦ if j ∈ M then ((√M.card)⁻¹ : ℂ) else 0)
-
-/-- What a positive answer to Question 4.1 gives for Conjecture 3.1: a Hilbert point `∑ c_j z_j`
-with only one coefficient of largest modulus is a multiple of a variable. -/
+/-- What a positive answer to Question 4.1 gives about Conjecture 3.1: a Hilbert point `∑ c_j z_j`
+with only one coefficient of largest modulus is a multiple of a variable. (The conjecture is false,
+see `not_conjecture31`; the counterexample has two coefficients of largest modulus.) -/
 theorem eq_zero_of_question41 (hQ : Question41) {d : ℕ} (hp : 1 ≤ p) (hp2 : p < 2) {c : Fin d → ℂ}
     (h : IsHilbertPoint (.ofReal p) (lin c)) {j₀ : Fin d} (hmax : ∀ j, j ≠ j₀ → ‖c j‖ < ‖c j₀‖)
     {j : Fin d} (hj : j ≠ j₀) : c j = 0 := by
-  sorry
-
-/-- A positive answer to the stronger form of Question 4.1 gives Conjecture 3.1. -/
-theorem conjecture31_of_strongQuestion41 (hQ : StrongQuestion41) : Conjecture31 := by
   sorry
 
 end HilbertPoints
@@ -783,7 +907,7 @@ theorem exists_eLpNorm_top_cubic_sub_lt :
 
 /-- The formula (6.2): `Φ(p)` is the Fourier coefficient of `|ψ|^{p-2} ψ`, `ψ(ζ) = ζ₁ + ζ₂ + ζ₃`, at
 the frequency `(-1, -1, 3)`. -/
-theorem eq_6_2 {p : ℝ} (hp : 1 ≤ p) :
+theorem eq_6_2 (p : ℝ) :
     cubicCoeff p =
       ∫ z : Fin 3 → Circle, dualFun p (lin 1) z * z 0 * z 1 * conj ((z 2 : ℂ) ^ 3)
         ∂haarT (Fin 3) := by
@@ -815,6 +939,12 @@ in `H⁴(𝕋³)`, but not in `H^p(𝕋³)` for any `4 < p ≤ ∞`. -/
 theorem theorem_6_2 :
     IsHilbertPoint 2 cubic ∧ IsHilbertPoint 4 cubic ∧
       ∀ p : ℝ≥0∞, 4 < p → ¬ IsHilbertPoint p cubic := by
+  sorry
+
+/-- There are only finitely many `p < ∞` for which `φ(z) = z₁³ + z₂³ + z₁ z₂ z₃` is a Hilbert point
+in `H^p(𝕋³)` (after Theorem 6.2). -/
+theorem finite_setOf_isHilbertPoint_cubic :
+    {p : ℝ | 1 ≤ p ∧ IsHilbertPoint (.ofReal p) cubic}.Finite := by
   sorry
 
 end HilbertPoints
@@ -891,8 +1021,8 @@ structure IsSupportingHyperplane [Fact (1 ≤ p)] (φ : (ι → Circle) → ℂ)
   norm_le : ∀ f ∈ T, eLpNorm φ p (haarT ι) ≤
     eLpNorm (φ + ⇑(f : Lp ℂ p (haarT ι))) p (haarT ι)
 
-/-- The supporting hyperplane `T_p` is well defined for `1 < p < ∞`. -/
-theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hp : 1 < p) (hpt : p ≠ ∞)
+/-- The supporting hyperplane `T_p` is well defined for `1 ≤ p < ∞` (the paper has `1 < p < ∞`). -/
+theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞)
     (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
     ∃! T : Submodule ℂ (hardySubmodule ι p), IsSupportingHyperplane φ T := by
   sorry
@@ -903,10 +1033,10 @@ theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hp : 1 < p) (hpt :
   ⟨hf.memLp.toLp f, fun α hα ↦ by
     rw [coeff_congr hf.memLp.coeFn_toLp]; exact hf.coeff_eq_zero α hα⟩
 
-/-- **Corollary 2.4.** Let `1 < p < ∞` and let `φ ∈ H²(𝕋^d) ∩ H^p(𝕋^d)` be nontrivial, with
-supporting hyperplanes `T_p` and `T_2`. Then `φ` is a Hilbert point in `H^p(𝕋^d)` if and only if
-`T_p ∩ H²(𝕋^d) = T_2 ∩ H^p(𝕋^d)`. -/
-theorem corollary_2_4 [Fact (1 ≤ p)] (hp : 1 < p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
+/-- **Corollary 2.4.** Let `1 ≤ p < ∞` (the paper has `1 < p < ∞`) and let
+`φ ∈ H²(𝕋^d) ∩ H^p(𝕋^d)` be nontrivial, with supporting hyperplanes `T_p` and `T_2`. Then
+`φ` is a Hilbert point in `H^p(𝕋^d)` if and only if `T_p ∩ H²(𝕋^d) = T_2 ∩ H^p(𝕋^d)`. -/
+theorem corollary_2_4 [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHardy p φ)
     (hφ2 : MemHardy 2 φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) {Tp : Submodule ℂ (hardySubmodule ι p)}
     {T2 : Submodule ℂ (hardySubmodule ι 2)} (hTp : IsSupportingHyperplane φ Tp)
     (hT2 : IsSupportingHyperplane φ T2) :
@@ -1000,49 +1130,6 @@ variable {p : ℝ≥0∞} {φ : (Fin 1 → Circle) → ℂ}
 if it is a nonzero multiple of an inner function. -/
 theorem theorem_1_1 (hp : 1 ≤ p) (hp2 : p ≠ 2) :
     IsHilbertPoint p φ ↔ ∃ C : ℂ, C ≠ 0 ∧ ∃ I, IsInner I ∧ φ =ᵐ[haarT (Fin 1)] fun z ↦ C * I z := by
-  sorry
-
-end HilbertPoints
-
-end
-
-end
-
-run_cmd do
-  let source := `HilbertPoints.Recursions
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Set Filter Topology
-
-open scoped ENNReal ComplexConjugate
-
-public noncomputable section
-
-namespace HilbertPoints
-
-variable {ι : Type*} [Fintype ι] {p : ℝ}
-
-/-- The coefficients (6.5) of `|ζ_1 + ⋯ + ζ_d|^{p-2} (ζ_1 + ⋯ + ζ_d)` vanish unless
-`α_1 + ⋯ + α_d = 1`. -/
-theorem coeff_dualFun_sum_eq_zero (p : ℝ) {α : ι →₀ ℤ} (hα : ∑ j, α j ≠ 1) :
-    coeff (dualFun p (lin 1)) α = 0 := by
-  sorry
-
-/-- The recursion for the coefficients (6.5), for every `d`:
-`c_{p+2}(α) = ∑_{i,j} c_p(α - e_i + e_j)`. -/
-theorem coeff_dualFun_sum_add_two (hp : 1 ≤ p) (α : ι →₀ ℤ) :
-    coeff (dualFun (p + 2) (lin 1)) α = ∑ i, ∑ j,
-      coeff (dualFun p (lin 1)) (α - Finsupp.single i 1 + Finsupp.single j 1) := by
-  sorry
-
-/-- The formula (6.6): for `1 ≤ p < ∞` and `α₁ + α₂ = 1`, the coefficient of `ζ^α` in
-`|ζ₁ + ζ₂|^{p-2} (ζ₁ + ζ₂)` is `Γ(p) / (Γ(p/2 + α₁) Γ(p/2 + α₂))` (it is `0` at the poles). -/
-theorem eq_6_6 (hp : 1 ≤ p) {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :
-    coeff (dualFun p (lin 1)) α =
-      ((Real.Gamma p / (Real.Gamma (p / 2 + α 0) * Real.Gamma (p / 2 + α 1)) : ℝ) : ℂ) := by
   sorry
 
 end HilbertPoints

@@ -32,6 +32,12 @@ instance : IsProbabilityMeasure haarC := by
 instance : IsProbabilityMeasure areaD := by
   sorry
 
+/-- Polar coordinates in the disc, for the integral of nonnegative functions. -/
+theorem lintegral_areaD {F : ℂ → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ w, F w ∂areaD =
+      ∫⁻ r in Ioc (0 : ℝ) 1, (∫⁻ z : Circle, F (r * z) ∂haarC) * ENNReal.ofReal (2 * r) := by
+  sorry
+
 /-- Polar coordinates in the disc. -/
 theorem integral_areaD {F : ℂ → ℝ} (hF : Integrable F areaD) :
     ∫ w, F w ∂areaD = ∫ r in (0 : ℝ)..1, (∫ z : Circle, F (r * z) ∂haarC) * (2 * r) := by
@@ -51,6 +57,17 @@ theorem integrable_discMean (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
 
 /-- `∫_𝕋 ∫_𝔻 |a w + b z + c|^q dA(w) dm₁(z)` depends only on `|a|`, `|b|`, `|c|`. -/
 theorem discMean_norm (q : ℝ) (a b c : ℂ) : discMean q a b c = discMean q ‖a‖ ‖b‖ ‖c‖ := by
+  sorry
+
+/-- (3.8): interchange of the integrals and rotation invariance. -/
+theorem eq_3_8 (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
+    discMean q a b c = ∫ w, (∫ z : Circle, ‖(‖a * w + b‖ : ℂ) * z + c‖ ^ q ∂haarC) ∂areaD := by
+  sorry
+
+/-- (3.8) for the integral of nonnegative functions. -/
+theorem ofReal_discMean (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
+    ENNReal.ofReal (discMean q a b c) =
+      ∫⁻ w, (∫⁻ z : Circle, ENNReal.ofReal (‖(‖a * w + b‖ : ℂ) * z + c‖ ^ q) ∂haarC) ∂areaD := by
   sorry
 
 /-- Convergence of the integrals of Theorem 1.2: `|φ_j(z, r)|^q` is integrable for `q > -2` if
