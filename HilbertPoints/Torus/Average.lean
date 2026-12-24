@@ -378,11 +378,13 @@ private theorem exists_trigPoly_eLpNorm_sub_le {f : (ι → Circle) → ℂ} {p 
     (fun z ↦ (hq z).le) p).trans ?_
   simpa using hd.le
 
-/-- The Fejér means of an integrable function: polynomials with frequencies in the spectrum of `f`
-whose coefficients converge to those of `f`. If `f` is in `L^p`, their norms are at most `‖f‖_p`,
-and they converge to `f` in `L^p` if `p < ∞`. The polynomials do not depend on `p`. -/
-theorem exists_trigPoly_tendsto {f : (ι → Circle) → ℂ} (hf : Integrable f (haarT ι)) :
-    ∃ c : ℕ → (ι →₀ ℤ) →₀ ℂ, (∀ N α, coeff f α = 0 → c N α = 0) ∧
+/-- The Fejér means of an integrable function, as averages for probability measures `ν N`: they are
+trigonometric polynomials with coefficients `∫ z^α dν_N · f̂(α)`.
+See `exists_trigPoly_tendsto`. -/
+theorem exists_average_tendsto {f : (ι → Circle) → ℂ} (hf : Integrable f (haarT ι)) :
+    ∃ (ν : ℕ → Measure (ι → Circle)) (c : ℕ → (ι →₀ ℤ) →₀ ℂ), (∀ N, IsProbabilityMeasure (ν N)) ∧
+      (∀ N, average (ν N) f =ᵐ[haarT ι] trigPoly (c N)) ∧
+      (∀ N α, c N α = (∫ ζ, mono α ζ ∂ν N) * coeff f α) ∧
       (∀ α, Tendsto (fun N ↦ c N α) atTop (𝓝 (coeff f α))) ∧
       ∀ p : ℝ≥0∞, 1 ≤ p → MemLp f p (haarT ι) →
         (∀ N, eLpNorm (trigPoly (c N)) p (haarT ι) ≤ eLpNorm f p (haarT ι)) ∧
@@ -392,10 +394,10 @@ theorem exists_trigPoly_tendsto {f : (ι → Circle) → ℂ} (hf : Integrable f
     Finsupp.onFinset (hfin N).toFinset (fun α ↦ (∫ ζ, mono α ζ ∂ν N) * coeff f α)
       fun α hα ↦ (hfin N).mem_toFinset.2 (left_ne_zero_of_mul hα)
   have hc (N : ℕ) (α : ι →₀ ℤ) : c N α = (∫ ζ, mono α ζ ∂ν N) * coeff f α := rfl
-  refine ⟨c, fun N α h ↦ by rw [hc, h, mul_zero], fun α ↦ ?_, fun p hp hfp ↦ ?_⟩
-  · simpa [hc] using (hlim α).mul_const (coeff f α)
   have hav (N : ℕ) : average (ν N) f =ᵐ[haarT ι] trigPoly (c N) :=
     average_ae_eq_trigPoly (ν N) hf (hc N)
+  refine ⟨ν, c, hν, hav, hc, fun α ↦ ?_, fun p hp hfp ↦ ?_⟩
+  · simpa [hc] using (hlim α).mul_const (coeff f α)
   refine ⟨fun N ↦ ?_, fun hp_top ↦ ?_⟩
   · rw [← eLpNorm_congr_ae (hav N)]
     exact eLpNorm_average_le (ν N) hp hfp.aestronglyMeasurable
@@ -431,6 +433,18 @@ theorem exists_trigPoly_tendsto {f : (ι → Circle) → ℂ} (hf : Integrable f
     (add_le_add hN h3))).trans_eq ?_)
   have h6 : δ + δ + (δ + δ + (δ + δ)) = 6 * δ := by ring
   rw [h6, hδdef, ENNReal.mul_div_cancel (by simp) (by simp)]
+
+/-- The Fejér means of an integrable function: polynomials with frequencies in the spectrum of `f`
+whose coefficients converge to those of `f`. If `f` is in `L^p`, their norms are at most `‖f‖_p`,
+and they converge to `f` in `L^p` if `p < ∞`. The polynomials do not depend on `p`. -/
+theorem exists_trigPoly_tendsto {f : (ι → Circle) → ℂ} (hf : Integrable f (haarT ι)) :
+    ∃ c : ℕ → (ι →₀ ℤ) →₀ ℂ, (∀ N α, coeff f α = 0 → c N α = 0) ∧
+      (∀ α, Tendsto (fun N ↦ c N α) atTop (𝓝 (coeff f α))) ∧
+      ∀ p : ℝ≥0∞, 1 ≤ p → MemLp f p (haarT ι) →
+        (∀ N, eLpNorm (trigPoly (c N)) p (haarT ι) ≤ eLpNorm f p (haarT ι)) ∧
+        (p ≠ ∞ → Tendsto (fun N ↦ eLpNorm (f - trigPoly (c N)) p (haarT ι)) atTop (𝓝 0)) := by
+  obtain ⟨ν, c, -, -, hc, hlim, h⟩ := exists_average_tendsto hf
+  exact ⟨c, fun N α h0 ↦ by rw [hc, h0, mul_zero], hlim, h⟩
 
 omit [Countable ι] in
 /-- The coefficients of `multiplier w c` are those of `c` multiplied by `w`. -/
