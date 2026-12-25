@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HilbertPoints.Torus.Average
-public import HilbertPoints.Torus.Orthogonality
 
 /-!
 # Pairings, analytic polynomials and the Riesz projection

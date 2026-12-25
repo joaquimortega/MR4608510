@@ -5,10 +5,12 @@
 `IsRieszProj ψ χ` describes `χ = Pψ` by the Fourier coefficients, so `P` makes sense on `L^q`, `1 ≤ q ≤ ∞` (the paper needs `q = p/(p-1) ∈ (1,2)` in Theorem 2.2 for `p > 2`).
 
 ## `Torus/*`
-Copied from MR4386412: monomials, uniqueness (`ae_eq_of_coeff_eq`), images of the Haar measure (`measurePreserving_monoMap`), averages and Fejér means (`exists_fejer`, `exists_trigPoly_tendsto`), cosets (`IsCoset.isContractiveLp`, `example_2_2`), `isContractiveLp_two`, nonvanishing (`MemHardy.ae_ne_zero`), Shapiro's theorem (`shapiro`).
+Copied from MR4386412: monomials, uniqueness (`ae_eq_of_coeff_eq`), images of the Haar measure (`measurePreserving_monoMap`), averages and Fejér means (`exists_fejer`, `exists_trigPoly_tendsto`), Parseval's formula for polynomials (`eLpNorm_two_trigPoly`), cosets (`IsCoset.isContractiveLp`, `example_2_2`), `isContractiveLp_two`, nonvanishing (`MemHardy.ae_ne_zero`), Shapiro's theorem (`shapiro`).
+General facts used by several later modules are also here: `measurePreserving_toCircle`, `measurePreserving_mul_mulSingle`, `measurePreserving_diagonal_mul`, the average over one variable (`integral_eq_integral_integral_mulSingle`), the coefficients of a translate (`coeff_translate`), integrability of continuous functions (`memLp_of_continuous_haarT`, `integrable_of_continuous_haarT`) and the Lipschitz bound `abs_rpow_sub_rpow_le`.
 **One theorem was added in `Torus/Average`**: `exists_average_tendsto`, a version of `exists_trigPoly_tendsto` that also gives the probability measures `ν N` with `average (ν N) f =ᵐ trigPoly (c N)` and hence `‖c N α‖ ≤ ‖coeff f α‖` (as `|∫ z^α dν| ≤ 1`). It is the first part of the proof there. Used in `memHardy_two_of_dualNorm_lt_top` and `exists_memHardy_exp`.
 
 ## `Basic`
+Also here: the symmetry and homogeneity of the pairing (`pairing_swap`, `pairing_const_mul_left`, `pairing_const_mul_right`), elementary facts on `lin c` (`continuous_lin`, `norm_lin_le`, `linAt_eq_lin`) and on `norm2` (`norm2_eq_norm`, `norm2_pos`, `norm2_const_mul`, `sq_norm2`).
 - `memHardy_trigPoly`: `coeff_trigPoly`; continuous, so in `L^p`. `mono_exponent`: probability space. `add`, `const_mul`, `congr_ae`: linearity of `coeff` (`p ≥ 1` gives integrability; for `const_mul` none is needed).
 - `mul_trigPoly`: `coeff (f z^β) α = coeff f (α - β)`, and `α ∉ ℕ₀^d`, `β ∈ ℕ₀^d` imply `α - β ∉ ℕ₀^d`; sum over the support. Boundedness of the polynomial gives `L^p`.
 - `pairing_trigPoly`: finite sum of integrals. `IsRieszProj.pairing_trigPoly`: both sides are `∑ c_α conj(ψ̂(α))`, since `χ̂ = ψ̂` on `ℕ₀^d`. `ae_eq`: uniqueness.

@@ -43,6 +43,7 @@ theorem isClosed_annihilator (H : AddSubgroup (ι →₀ ℤ)) :
   rw [h]
   exact isClosed_biInter fun α _ ↦ isClosed_eq (continuous_mono α) continuous_const
 
+/-- The annihilator of a subgroup is compact. -/
 instance (H : AddSubgroup (ι →₀ ℤ)) : CompactSpace (annihilator H) :=
   isCompact_iff_compactSpace.mp (isClosed_annihilator H).isCompact
 
@@ -99,6 +100,7 @@ variable [Countable ι]
 @[expose] def annihilatorMeasure (H : AddSubgroup (ι →₀ ℤ)) : Measure (ι → Circle) :=
   (Measure.haarMeasure (⊤ : TopologicalSpace.PositiveCompacts (annihilator H))).map Subtype.val
 
+/-- The measure of the annihilator is a probability measure. -/
 instance (H : AddSubgroup (ι →₀ ℤ)) : IsProbabilityMeasure (annihilatorMeasure H) := by
   have : IsProbabilityMeasure
       (Measure.haarMeasure (⊤ : TopologicalSpace.PositiveCompacts (annihilator H))) :=
@@ -168,7 +170,8 @@ theorem isContractiveLp_translate_iff (Λ : Set (ι →₀ ℤ)) (l : ι →₀ 
   refine ⟨fun h ↦ ?_, fun h ↦ h.translate l⟩
   simpa using h.translate (-l)
 
-/-- **Theorem 1.1**, sufficiency. -/
+/-- Cosets are contractive projection sets for `L^p`, `p ≥ 1` (the sufficiency in Theorem 1.1 of
+MR4386412). -/
 theorem IsCoset.isContractiveLp (hp : 1 ≤ p) {Λ : Set (ι →₀ ℤ)} (h : IsCoset Λ) :
     IsContractiveLp p Λ := by
   obtain ⟨H, γ, rfl⟩ := h

@@ -462,11 +462,10 @@ private theorem support_multiplier_subset (w : (ι →₀ ℤ) → ℂ) (c : (ι
   exact Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hα)
 
 /-- The `L^2` norm of a trigonometric polynomial, by Parseval's formula. -/
-private theorem eLpNorm_two_trigPoly (c : (ι →₀ ℤ) →₀ ℂ) :
-    eLpNorm (trigPoly c) 2 (haarT ι) =
-      ENNReal.ofReal ((∑ α ∈ c.support, ‖c α‖ ^ 2) ^ (2 : ℝ)⁻¹) := by
+theorem eLpNorm_two_trigPoly (c : (ι →₀ ℤ) →₀ ℂ) :
+    eLpNorm (trigPoly c) 2 (haarT ι) = ENNReal.ofReal √(∑ α ∈ c.support, ‖c α‖ ^ 2) := by
   rw [(memLp_of_continuous_haarT (continuous_trigPoly c) 2).eLpNorm_eq_integral_rpow_norm
-    two_ne_zero ENNReal.ofNat_ne_top, ← integral_norm_sq_trigPoly]
+    two_ne_zero ENNReal.ofNat_ne_top, ← integral_norm_sq_trigPoly, Real.sqrt_eq_rpow]
   simp
 
 /-- A multiplier bounded by `K` on `S` is bounded by `K` on the polynomials with frequencies in
@@ -476,7 +475,8 @@ private theorem eLpNorm_two_multiplier_le {S : Set (ι →₀ ℤ)} {w : (ι →
     (hc : (c.support : Set (ι →₀ ℤ)) ⊆ S) :
     eLpNorm (trigPoly (multiplier w c)) 2 (haarT ι) ≤
       ENNReal.ofReal K * eLpNorm (trigPoly c) 2 (haarT ι) := by
-  rw [eLpNorm_two_trigPoly, eLpNorm_two_trigPoly, ← ENNReal.ofReal_mul hK]
+  rw [eLpNorm_two_trigPoly, eLpNorm_two_trigPoly, ← ENNReal.ofReal_mul hK, Real.sqrt_eq_rpow,
+    Real.sqrt_eq_rpow, one_div]
   refine ENNReal.ofReal_le_ofReal ?_
   have hK2 : K = (K ^ 2) ^ (2 : ℝ)⁻¹ := by
     rw [← Real.rpow_natCast K 2, ← Real.rpow_mul hK]

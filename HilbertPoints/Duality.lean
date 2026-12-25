@@ -7,6 +7,7 @@ module
 
 public import HilbertPoints.Basic
 public import HilbertPoints.Torus.Nonvanishing
+public import HilbertPoints.Torus.Orthogonality
 
 /-!
 # Duality reformulation
@@ -24,7 +25,7 @@ namespace HilbertPoints
 variable {ι : Type*} [Countable ι] {p : ℝ≥0∞} {f φ : (ι → Circle) → ℂ}
 
 /-- Shapiro's theorem for the multiples of one function. -/
-private lemma forall_le_add_smul_iff (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
+private theorem forall_le_add_smul_iff (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
     (h0 : ¬ φ =ᵐ[haarT ι] 0) {h : (ι → Circle) → ℂ} (hh : MemLp h p (haarT ι)) :
     (∀ a : ℂ, eLpNorm φ p (haarT ι) ≤ eLpNorm (φ + a • h) p (haarT ι)) ↔
       pairing h (dualFun p.toReal φ) = 0 := by
@@ -54,25 +55,29 @@ private lemma forall_le_add_smul_iff (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : Mem
     rw [this, hint, H, map_zero, mul_zero]
 
 omit [Countable ι] in
-private lemma trigPoly_sub_smul (c d : (ι →₀ ℤ) →₀ ℂ) (t : ℂ) :
+/-- The trigonometric polynomial of `c - t • d`. -/
+private theorem trigPoly_sub_smul (c d : (ι →₀ ℤ) →₀ ℂ) (t : ℂ) :
     trigPoly (c - t • d) = trigPoly c - t • trigPoly d := by
   funext z
   rw [trigPoly_sub, Pi.sub_apply, Pi.smul_apply]
   simp only [trigPoly_eq_linearCombination, map_smul]
 
 omit [Countable ι] in
-private lemma trigPoly_smul (t : ℂ) (d : (ι →₀ ℤ) →₀ ℂ) :
+/-- The trigonometric polynomial of `t • d`. -/
+private theorem trigPoly_smul (t : ℂ) (d : (ι →₀ ℤ) →₀ ℂ) :
     trigPoly (t • d) = t • trigPoly d := by
   funext z
   simp only [trigPoly_eq_linearCombination, map_smul, Pi.smul_apply]
 
 omit [Countable ι] in
-private lemma IsAnalytic.smul_trigPoly {d : (ι →₀ ℤ) →₀ ℂ} (hd : IsAnalytic d) (t : ℂ) :
+/-- A multiple of an analytic polynomial is analytic. -/
+private theorem IsAnalytic.smul {d : (ι →₀ ℤ) →₀ ℂ} (hd : IsAnalytic d) (t : ℂ) :
     IsAnalytic (t • d) :=
   (Finset.coe_subset.2 Finsupp.support_smul).trans hd
 
 omit [Countable ι] in
-private lemma IsAnalytic.sub_trigPoly {c d : (ι →₀ ℤ) →₀ ℂ} (hc : IsAnalytic c)
+/-- A difference of analytic polynomials is analytic. -/
+private theorem IsAnalytic.sub {c d : (ι →₀ ℤ) →₀ ℂ} (hc : IsAnalytic c)
     (hd : IsAnalytic d) : IsAnalytic (c - d) := by
   intro α hα
   classical
@@ -80,14 +85,15 @@ private lemma IsAnalytic.sub_trigPoly {c d : (ι →₀ ℤ) →₀ ℂ} (hc : I
   exacts [hc h, hd h]
 
 omit [Countable ι] in
-private lemma isAnalytic_single {α : ι →₀ ℤ} (hα : α ∈ cone ι) (a : ℂ) :
+/-- A monomial with frequency in the cone is analytic. -/
+private theorem isAnalytic_single {α : ι →₀ ℤ} (hα : α ∈ cone ι) (a : ℂ) :
     IsAnalytic (Finsupp.single α a) := by
   intro β hβ
   rw [Finset.mem_singleton.1 (Finsupp.support_single_subset hβ)]
   exact hα
 
 /-- The approximation of the definition of orthogonality for `p < 2`, as a sequence. -/
-private lemma exists_seq_of_isOrthogonal (hp2 : p < 2) (h : IsOrthogonal p f φ) :
+private theorem exists_seq_of_isOrthogonal (hp2 : p < 2) (h : IsOrthogonal p f φ) :
     ∃ c : ℕ → (ι →₀ ℤ) →₀ ℂ, (∀ n, IsAnalytic (c n)) ∧
       (∀ n, pairing (trigPoly (c n)) φ = 0) ∧
       Tendsto (fun n ↦ eLpNorm (f - trigPoly (c n)) p (haarT ι)) atTop (𝓝 0) := by
@@ -96,18 +102,21 @@ private lemma exists_seq_of_isOrthogonal (hp2 : p < 2) (h : IsOrthogonal p f φ)
   exact ⟨c, hc, h0, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ (hlt n).le⟩
 
-private lemma two_le_of_holderConjugate {q : ℝ≥0∞} [p.HolderConjugate q] (hp2 : p ≤ 2) :
+/-- The conjugate of an exponent `p ≤ 2` is at least `2`. -/
+private theorem two_le_of_holderConjugate {q : ℝ≥0∞} [p.HolderConjugate q] (hp2 : p ≤ 2) :
     2 ≤ q := by
   rw [← ENNReal.inv_le_inv, ← ENNReal.HolderConjugate.one_sub_inv p q]
   calc 1 - p⁻¹ ≤ 1 - (2 : ℝ≥0∞)⁻¹ := tsub_le_tsub_left (ENNReal.inv_le_inv.2 hp2) 1
     _ = (2 : ℝ≥0∞)⁻¹ := ENNReal.one_sub_inv_two
 
-private lemma pairing_self_eq (g : (ι → Circle) → ℂ) :
+/-- `⟨g, g⟩ = ∫ |g|²`. -/
+private theorem pairing_self_eq (g : (ι → Circle) → ℂ) :
     pairing g g = ((∫ z, ‖g z‖ ^ 2 ∂haarT ι : ℝ) : ℂ) := by
   simp only [pairing, Complex.mul_conj', ← Complex.ofReal_pow]
   exact integral_complex_ofReal
 
-private lemma integral_norm_rpow_pos {r : ℝ≥0∞} (hr : r ≠ 0) (hrt : r ≠ ∞)
+/-- `∫ |φ|^r > 0` if `φ ∈ L^r` is not zero a.e. -/
+private theorem integral_norm_rpow_pos {r : ℝ≥0∞} (hr : r ≠ 0) (hrt : r ≠ ∞)
     (hφ : MemLp φ r (haarT ι)) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
     0 < ∫ z, ‖φ z‖ ^ r.toReal ∂haarT ι := by
   have hr' : 0 < r.toReal := ENNReal.toReal_pos hr hrt
@@ -117,7 +126,8 @@ private lemma integral_norm_rpow_pos {r : ℝ≥0∞} (hr : r ≠ 0) (hrt : r �
   filter_upwards [H] with z hz
   exact norm_eq_zero.1 ((Real.rpow_eq_zero (norm_nonneg _) hr'.ne').1 hz)
 
-private lemma exists_pairing_eq_one (hp : 1 ≤ p) (hφ : MemHardy p φ)
+/-- If `φ ∈ H^p` is nontrivial, `⟨g, φ⟩ = 1` for some analytic polynomial `g`. -/
+private theorem exists_pairing_eq_one (hp : 1 ≤ p) (hφ : MemHardy p φ)
     (h0 : ¬ φ =ᵐ[haarT ι] 0) :
     ∃ d : (ι →₀ ℤ) →₀ ℂ, IsAnalytic d ∧ pairing (trigPoly d) φ = 1 := by
   have hint : Integrable φ (haarT ι) := hφ.memLp.integrable hp
@@ -133,10 +143,23 @@ private lemma exists_pairing_eq_one (hp : 1 ≤ p) (hφ : MemHardy p φ)
   rw [pairing_trigPoly hint, Finsupp.sum_single_index (zero_mul _)]
   exact inv_mul_cancel₀ (by simpa using hα)
 
-private lemma integrable_trigPoly_mul_conj (hφ : Integrable φ (haarT ι))
+/-- A trigonometric polynomial times the conjugate of an integrable function is integrable. -/
+private theorem integrable_trigPoly_mul_conj (hφ : Integrable φ (haarT ι))
     (c : (ι →₀ ℤ) →₀ ℂ) : Integrable (fun z ↦ trigPoly c z * conj (φ z)) (haarT ι) :=
   integrable_mul_conj (p := ∞) (q := 1) (memLp_of_continuous_haarT (continuous_trigPoly c) _)
     (memLp_one_iff_integrable.2 hφ)
+
+/-- `c ↦ ⟨g_c, χ⟩` is linear, where `g_c` is the polynomial with coefficients `c`. -/
+private theorem pairing_trigPoly_sub_smul {χ : (ι → Circle) → ℂ} (hχ : Integrable χ (haarT ι))
+    (c d : (ι →₀ ℤ) →₀ ℂ) (t : ℂ) :
+    pairing (trigPoly (c - t • d)) χ = pairing (trigPoly c) χ - t * pairing (trigPoly d) χ := by
+  simp only [pairing]
+  rw [← integral_const_mul, ← integral_sub (integrable_trigPoly_mul_conj hχ c)
+    ((integrable_trigPoly_mul_conj hχ d).const_mul t)]
+  congr 1
+  funext z
+  rw [trigPoly_sub_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- **Lemma 2.1** (Shapiro). For `1 ≤ p < ∞`, a nontrivial `φ ∈ H^p(𝕋^d)` and a subspace `Y` of
 `L^p(𝕋^d)`: `‖φ‖_p ≤ ‖φ + f‖_p` for all `f ∈ Y` if and only if `⟨|φ|^{p-2} φ, f⟩ = 0` for all
@@ -156,7 +179,8 @@ theorem lemma_2_1 [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0 :
     have h1 : pairing f (dualFun p.toReal φ) = 0 := by rw [pairing_swap, H f hf, map_zero]
     simpa using (forall_le_add_smul_iff Fact.out hpt hφ h0 (Lp.memLp f)).2 h1 1
 
-private lemma enorm_pairing_le {q : ℝ≥0∞} [p.HolderConjugate q] {g h : (ι → Circle) → ℂ}
+/-- Hölder's inequality for the pairing. -/
+private theorem eNorm_pairing_le {q : ℝ≥0∞} [p.HolderConjugate q] {g h : (ι → Circle) → ℂ}
     (hg : MemLp g p (haarT ι)) (hh : MemLp h q (haarT ι)) :
     ‖pairing g h‖ₑ ≤ eLpNorm g p (haarT ι) * eLpNorm h q (haarT ι) := by
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
@@ -167,14 +191,16 @@ private lemma enorm_pairing_le {q : ℝ≥0∞} [p.HolderConjugate q] {g h : (ι
     hh.aestronglyMeasurable (.of_forall fun z ↦ by simp)
   simpa only [ENNReal.coe_one, one_mul] using this
 
-private lemma pairing_eq_zero_of_eLpNorm_eq_zero (hp : p ≠ 0) {g h : (ι → Circle) → ℂ}
+/-- The pairing vanishes if the `L^p` norm of the first function does. -/
+private theorem pairing_eq_zero_of_eLpNorm_eq_zero (hp : p ≠ 0) {g h : (ι → Circle) → ℂ}
     (h0 : eLpNorm g p (haarT ι) = 0) :
     pairing g h = 0 := by
   refine integral_eq_zero_of_ae ?_
   filter_upwards [(eLpNorm_eq_zero_iff hp).1 h0] with z hz
   simp [hz]
 
-private lemma enorm_pairing_trigPoly_le (hp : p ≠ 0)
+/-- `|⟨g, φ⟩| ≤ ‖φ‖_* ‖g‖_p` for analytic polynomials `g`. -/
+private theorem eNorm_pairing_trigPoly_le (hp : p ≠ 0)
     {c : (ι →₀ ℤ) →₀ ℂ} (hc : IsAnalytic c) :
     ‖pairing (trigPoly c) φ‖ₑ ≤ dualNorm p φ * eLpNorm (trigPoly c) p (haarT ι) := by
   have hm := (memHardy_trigPoly hc p).memLp
@@ -186,25 +212,18 @@ private lemma enorm_pairing_trigPoly_le (hp : p ≠ 0)
     ‖pairing (trigPoly c) φ‖ₑ / eLpNorm (trigPoly c) p (haarT ι)) c hc
 
 /-- `|⟨g, φ⟩| ≤ ‖φ‖_* ‖g‖_p` for `g ∈ H^p ∩ H²` and `φ ∈ L²`. -/
-private lemma enorm_pairing_le_dualNorm_two (hp : 1 ≤ p) (hφ : MemLp φ 2 (haarT ι))
+private theorem eNorm_pairing_le_dualNorm_two (hp : 1 ≤ p) (hφ : MemLp φ 2 (haarT ι))
     {g : (ι → Circle) → ℂ} (hg : MemHardy p g) (hg2 : MemHardy 2 g) :
     ‖pairing g φ‖ₑ ≤ dualNorm p φ * eLpNorm g p (haarT ι) := by
   obtain ⟨c, hc, ht⟩ := (hg.mono_exponent hp).exists_tendsto
   have h1 := tendsto_pairing (p := 2) (q := 2) (fun n ↦ (memHardy_trigPoly (hc n) 2).memLp)
     ((ht 2 one_le_two hg2.memLp).2 ENNReal.ofNat_ne_top) hφ
   refine le_of_tendsto' h1.eNorm fun n ↦ ?_
-  refine (enorm_pairing_trigPoly_le (zero_lt_one.trans_le hp).ne' (hc n)).trans ?_
+  refine (eNorm_pairing_trigPoly_le (zero_lt_one.trans_le hp).ne' (hc n)).trans ?_
   exact mul_le_mul_right ((ht p hp hg.memLp).1 n) _
 
-private lemma eLpNorm_trigPoly_two (d : (ι →₀ ℤ) →₀ ℂ) :
-    eLpNorm (trigPoly d) 2 (haarT ι) = ENNReal.ofReal √(∑ α ∈ d.support, ‖d α‖ ^ 2) := by
-  have hm : MemLp (trigPoly d) 2 (haarT ι) :=
-    memLp_of_continuous_haarT (continuous_trigPoly d) 2
-  rw [hm.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-    ← integral_norm_sq_trigPoly, Real.sqrt_eq_rpow]
-  norm_num
-
-private lemma eLpNorm_two_sq (hφ : MemLp φ 2 (haarT ι)) :
+/-- `‖φ‖₂² = |⟨φ, φ⟩|`. -/
+private theorem eLpNorm_two_sq (hφ : MemLp φ 2 (haarT ι)) :
     eLpNorm φ 2 (haarT ι) ^ 2 = ‖pairing φ φ‖ₑ := by
   have h0 : 0 ≤ ∫ z, ‖φ z‖ ^ 2 ∂haarT ι := integral_nonneg fun _ ↦ by positivity
   rw [pairing_self_eq, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg h0,
@@ -216,7 +235,7 @@ private lemma eLpNorm_two_sq (hφ : MemLp φ 2 (haarT ι)) :
   norm_num
 
 /-- If `Pψ = l φ` and `f` is orthogonal to `φ` with `p < 2`, then `⟨f, ψ⟩ = 0`. -/
-private lemma pairing_eq_zero_of_isOrthogonal {q : ℝ≥0∞} [p.HolderConjugate q]
+private theorem pairing_eq_zero_of_isOrthogonal {q : ℝ≥0∞} [p.HolderConjugate q]
     {ψ : (ι → Circle) → ℂ} {l : ℂ} (hp2 : p < 2) (hψ : MemLp ψ q (haarT ι))
     (hP : IsRieszProj ψ fun z ↦ l * φ z)
     (hort : IsOrthogonal p f φ) : pairing f ψ = 0 := by
@@ -226,7 +245,7 @@ private lemma pairing_eq_zero_of_isOrthogonal {q : ℝ≥0∞} [p.HolderConjugat
   rw [hP.pairing_trigPoly (hc n), pairing_const_mul_right, hc0 n, mul_zero]
 
 /-- Sufficiency in Theorem 2.2 (a). -/
-private lemma isHilbertPoint_of_isRieszProj (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
+private theorem isHilbertPoint_of_isRieszProj (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
     (h0 : ¬ φ =ᵐ[haarT ι] 0) {l : ℝ} (hP : IsRieszProj (dualFun p.toReal φ) fun z ↦ l * φ z) :
     IsHilbertPoint p φ := by
   set q := ENNReal.conjExponent p
@@ -242,49 +261,39 @@ private lemma isHilbertPoint_of_isRieszProj (hp : 1 ≤ p) (hpt : p ≠ ∞) (h�
     · exact pairing_eq_zero_of_isOrthogonal h2 hψ hP hort
   simpa using (forall_le_add_smul_iff hp hpt hφ h0 hf.memLp).2 key 1
 
-/-- **Theorem 2.2 (a)**, and (1.3). For `1 ≤ p < ∞`, a nontrivial `φ ∈ H^p(𝕋^d)` is a Hilbert point
-in `H^p(𝕋^d)` if and only if `P(|φ|^{p-2} φ) = l φ` for some `l > 0`. -/
-theorem theorem_2_2_a (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
-    IsHilbertPoint p φ ↔ ∃ l : ℝ, 0 < l ∧ IsRieszProj (dualFun p.toReal φ) fun z ↦ l * φ z := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  set q := ENNReal.conjExponent p
-  have : p.HolderConjugate q := ENNReal.HolderConjugate.conjExponent hp
-  have hψ : MemLp (dualFun p.toReal φ) q (haarT ι) := memLp_dualFun hpt hφ.memLp
+/-- At a Hilbert point, the analytic polynomials orthogonal to `φ` are orthogonal to
+`|φ|^{p-2} φ`. -/
+private theorem pairing_dualFun_eq_zero_of_isHilbertPoint (hp : 1 ≤ p) (hpt : p ≠ ∞)
+    (H : IsHilbertPoint p φ) {c : (ι →₀ ℤ) →₀ ℂ} (hc : IsAnalytic c)
+    (hc0 : pairing (trigPoly c) φ = 0) : pairing (trigPoly c) (dualFun p.toReal φ) = 0 := by
+  refine (forall_le_add_smul_iff hp hpt H.memHardy H.ne_zero
+    (memHardy_trigPoly hc p).memLp).1 fun a ↦ ?_
+  have ha := hc.smul a
+  have ha0 : pairing (trigPoly (a • c)) φ = 0 := by
+    have : pairing (a • trigPoly c) φ = a * pairing (trigPoly c) φ :=
+      pairing_const_mul_left a _ φ
+    rw [trigPoly_smul, this, hc0, mul_zero]
+  rw [← trigPoly_smul]
+  refine H.norm_le _ (memHardy_trigPoly ha p) ⟨fun _ ↦ ha0, fun _ ε hε ↦ ?_⟩
+  exact ⟨a • c, ha, ha0, by simpa using hε⟩
+
+/-- At a Hilbert point, `P(|φ|^{p-2} φ)` is a multiple of `φ`. -/
+private theorem exists_isRieszProj_mul (hp : 1 ≤ p) (hpt : p ≠ ∞) (H : IsHilbertPoint p φ) :
+    ∃ a : ℂ, IsRieszProj (dualFun p.toReal φ) fun z ↦ a * φ z := by
+  have := ENNReal.HolderConjugate.conjExponent hp
   have hψ1 : Integrable (dualFun p.toReal φ) (haarT ι) :=
-    hψ.integrable (ENNReal.HolderConjugate.one_le q p)
-  have hφ1 : Integrable φ (haarT ι) := hφ.memLp.integrable hp
-  refine ⟨fun H ↦ ?_, fun ⟨_, _, hP⟩ ↦ isHilbertPoint_of_isRieszProj hp hpt hφ h0 hP⟩
-  have hker : ∀ c : (ι →₀ ℤ) →₀ ℂ, IsAnalytic c → pairing (trigPoly c) φ = 0 →
-      pairing (trigPoly c) (dualFun p.toReal φ) = 0 := by
-    intro c hc hc0
-    refine (forall_le_add_smul_iff hp hpt hφ h0 (memHardy_trigPoly hc p).memLp).1 fun a ↦ ?_
-    have ha := hc.smul_trigPoly a
-    have ha0 : pairing (trigPoly (a • c)) φ = 0 := by
-      have : pairing (a • trigPoly c) φ = a * pairing (trigPoly c) φ :=
-        pairing_const_mul_left a _ φ
-      rw [trigPoly_smul, this, hc0, mul_zero]
-    rw [← trigPoly_smul]
-    refine H.norm_le _ (memHardy_trigPoly ha p) ⟨fun _ ↦ ha0, fun _ ε hε ↦ ?_⟩
-    exact ⟨a • c, ha, ha0, by simpa using hε⟩
-  obtain ⟨d, hd, hd1⟩ := exists_pairing_eq_one hp hφ h0
+    (memLp_dualFun (q := ENNReal.conjExponent p) hpt H.memHardy.memLp).integrable
+      (ENNReal.HolderConjugate.one_le (ENNReal.conjExponent p) p)
+  have hφ1 : Integrable φ (haarT ι) := H.memHardy.memLp.integrable hp
+  obtain ⟨d, hd, hd1⟩ := exists_pairing_eq_one hp H.memHardy H.ne_zero
   set a := pairing (trigPoly d) (dualFun p.toReal φ)
-  have hsub : ∀ {χ : (ι → Circle) → ℂ}, Integrable χ (haarT ι) → ∀ (c : (ι →₀ ℤ) →₀ ℂ) (t : ℂ),
-      pairing (trigPoly (c - t • d)) χ =
-        pairing (trigPoly c) χ - t * pairing (trigPoly d) χ := by
-    intro χ hχ c t
-    simp only [pairing]
-    rw [← integral_const_mul, ← integral_sub (integrable_trigPoly_mul_conj hχ c)
-      ((integrable_trigPoly_mul_conj hχ d).const_mul t)]
-    congr 1
-    funext z
-    rw [trigPoly_sub_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    ring
   have hall : ∀ c : (ι →₀ ℤ) →₀ ℂ, IsAnalytic c →
       pairing (trigPoly c) (dualFun p.toReal φ) = a * pairing (trigPoly c) φ := by
     intro c hc
-    have := hker _ (hc.sub_trigPoly (hd.smul_trigPoly (pairing (trigPoly c) φ)))
-      (by rw [hsub hφ1, hd1, mul_one, sub_self])
-    rw [hsub hψ1, sub_eq_zero] at this
+    have := pairing_dualFun_eq_zero_of_isHilbertPoint hp hpt H
+      (hc.sub (hd.smul (pairing (trigPoly c) φ)))
+      (by rw [pairing_trigPoly_sub_smul hφ1, hd1, mul_one, sub_self])
+    rw [pairing_trigPoly_sub_smul hψ1, sub_eq_zero] at this
     rw [this, mul_comm]
   have hcoeff : ∀ α ∈ cone ι, coeff (dualFun p.toReal φ) α = conj a * coeff φ α := by
     intro α hα
@@ -292,53 +301,72 @@ theorem theorem_2_2_a (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0
     rw [pairing_trigPoly hψ1, pairing_trigPoly hφ1, Finsupp.sum_single_index (zero_mul _),
       Finsupp.sum_single_index (zero_mul _), one_mul, one_mul] at this
     simpa using congrArg conj this
-  have hP : IsRieszProj (dualFun p.toReal φ) fun z ↦ conj a * φ z := by
-    refine ⟨hψ1, hφ1.const_mul _, funext fun α ↦ ?_⟩
-    have : coeff (fun z ↦ conj a * φ z) α = conj a * coeff φ α := by
-      simp only [coeff, mul_assoc]
-      exact integral_const_mul _ _
-    rw [this]
-    by_cases hα : α ∈ cone ι
-    · rw [indicator_of_mem hα, hcoeff α hα]
-    · rw [indicator_of_notMem hα, hφ.coeff_eq_zero α hα, mul_zero]
-  have hN := integral_norm_rpow_pos hp0 hpt hφ.memLp h0
-  have ha0 : a ≠ 0 := by
-    intro h
-    obtain ⟨c, hc, ht⟩ := (hφ.mono_exponent hp).exists_tendsto
-    have h1 := tendsto_pairing (q := q) (fun n ↦ (memHardy_trigPoly (hc n) p).memLp)
-      ((ht p hp hφ.memLp).2 hpt) hψ
-    have h2 : pairing φ (dualFun p.toReal φ) = 0 :=
-      tendsto_nhds_unique h1 (tendsto_const_nhds.congr fun n ↦ by
-        rw [hall _ (hc n), h, zero_mul])
-    rw [pairing_dualFun hp hpt] at h2
-    exact hN.ne' (by exact_mod_cast h2)
-  have hφ2 : MemHardy 2 φ := by
-    rcases le_or_gt 2 p with h2 | h2
-    · exact hφ.mono_exponent h2
-    obtain ⟨χ, hχ, hPχ⟩ :=
-      exists_isRieszProj (hψ.mono_exponent (two_le_of_holderConjugate (p := p) h2.le))
-    refine (hχ.const_mul (conj a)⁻¹).congr_ae ?_
-    filter_upwards [hPχ.ae_eq hP] with z hz
-    rw [hz, inv_mul_cancel_left₀ (by simpa using ha0)]
-  have h3 : pairing φ (dualFun p.toReal φ) = a * pairing φ φ := by
-    rw [hP.pairing_eq hpt hψ (hφ2.memLp.const_mul _) hφ hφ2, pairing, pairing,
-      ← integral_const_mul]
-    congr 1
-    funext z
-    rw [map_mul, Complex.conj_conj]
-    ring
+  refine ⟨conj a, hψ1, hφ1.const_mul _, funext fun α ↦ ?_⟩
+  have : coeff (fun z ↦ conj a * φ z) α = conj a * coeff φ α := by
+    simp only [coeff, mul_assoc]
+    exact integral_const_mul _ _
+  rw [this]
+  by_cases hα : α ∈ cone ι
+  · rw [indicator_of_mem hα, hcoeff α hα]
+  · rw [indicator_of_notMem hα, H.memHardy.coeff_eq_zero α hα, mul_zero]
+
+/-- If `P(|φ|^{p-2} φ) = a φ` and `φ` is nontrivial, then `a ≠ 0`. -/
+private theorem ne_zero_of_isRieszProj_mul (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
+    (h0 : ¬ φ =ᵐ[haarT ι] 0) {a : ℂ}
+    (hP : IsRieszProj (dualFun p.toReal φ) fun z ↦ a * φ z) : a ≠ 0 := by
+  intro ha
+  have := ENNReal.HolderConjugate.conjExponent hp
+  have hψ : MemLp (dualFun p.toReal φ) (ENNReal.conjExponent p) (haarT ι) :=
+    memLp_dualFun hpt hφ.memLp
+  obtain ⟨c, hc, ht⟩ := (hφ.mono_exponent hp).exists_tendsto
+  have h1 := tendsto_pairing (fun n ↦ (memHardy_trigPoly (hc n) p).memLp)
+    ((ht p hp hφ.memLp).2 hpt) hψ
+  have h2 : pairing φ (dualFun p.toReal φ) = 0 :=
+    tendsto_nhds_unique h1 (tendsto_const_nhds.congr fun n ↦ by
+      rw [hP.pairing_trigPoly (hc n), pairing_const_mul_right, ha, map_zero, zero_mul])
+  rw [pairing_dualFun hp hpt] at h2
+  exact (integral_norm_rpow_pos (zero_lt_one.trans_le hp).ne' hpt hφ.memLp h0).ne'
+    (by exact_mod_cast h2)
+
+/-- If `P(|φ|^{p-2} φ) = a φ` with `a ≠ 0`, then `φ ∈ H²`. -/
+private theorem memHardy_two_of_isRieszProj_mul (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
+    {a : ℂ} (ha : a ≠ 0) (hP : IsRieszProj (dualFun p.toReal φ) fun z ↦ a * φ z) :
+    MemHardy 2 φ := by
+  rcases le_or_gt 2 p with h2 | h2
+  · exact hφ.mono_exponent h2
+  have := ENNReal.HolderConjugate.conjExponent hp
+  have hψ : MemLp (dualFun p.toReal φ) (ENNReal.conjExponent p) (haarT ι) :=
+    memLp_dualFun hpt hφ.memLp
+  obtain ⟨χ, hχ, hPχ⟩ :=
+    exists_isRieszProj (hψ.mono_exponent (two_le_of_holderConjugate (p := p) h2.le))
+  refine (hχ.const_mul a⁻¹).congr_ae ?_
+  filter_upwards [hPχ.ae_eq hP] with z hz
+  rw [hz, inv_mul_cancel_left₀ ha]
+
+/-- **Theorem 2.2 (a)**, and (1.3). For `1 ≤ p < ∞`, a nontrivial `φ ∈ H^p(𝕋^d)` is a Hilbert point
+in `H^p(𝕋^d)` if and only if `P(|φ|^{p-2} φ) = l φ` for some `l > 0`. -/
+theorem theorem_2_2_a (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
+    IsHilbertPoint p φ ↔ ∃ l : ℝ, 0 < l ∧ IsRieszProj (dualFun p.toReal φ) fun z ↦ l * φ z := by
+  refine ⟨fun H ↦ ?_, fun ⟨_, _, hP⟩ ↦ isHilbertPoint_of_isRieszProj hp hpt hφ h0 hP⟩
+  obtain ⟨a, hP⟩ := exists_isRieszProj_mul hp hpt H
+  have ha := ne_zero_of_isRieszProj_mul hp hpt hφ h0 hP
+  have hφ2 := memHardy_two_of_isRieszProj_mul hp hpt hφ ha hP
+  have := ENNReal.HolderConjugate.conjExponent hp
+  have h3 : pairing φ (dualFun p.toReal φ) = conj a * pairing φ φ := by
+    rw [hP.pairing_eq hpt (memLp_dualFun (q := ENNReal.conjExponent p) hpt hφ.memLp)
+      (hφ2.memLp.const_mul _) hφ hφ2, pairing_const_mul_right]
   rw [pairing_dualFun hp hpt, pairing_self_eq] at h3
+  have hN := integral_norm_rpow_pos (zero_lt_one.trans_le hp).ne' hpt hφ.memLp h0
   have hM : 0 < ∫ z, ‖φ z‖ ^ 2 ∂haarT ι := by
-    have := integral_norm_rpow_pos two_ne_zero ENNReal.ofNat_ne_top hφ2.memLp h0
-    simpa using this
+    simpa using integral_norm_rpow_pos two_ne_zero ENNReal.ofNat_ne_top hφ2.memLp h0
   set N := ∫ z, ‖φ z‖ ^ p.toReal ∂haarT ι
   set M := ∫ z, ‖φ z‖ ^ 2 ∂haarT ι
-  have hreal : a = ((N / M : ℝ) : ℂ) := by
+  have hreal : conj a = ((N / M : ℝ) : ℂ) := by
     rw [Complex.ofReal_div, eq_div_iff (by exact_mod_cast hM.ne')]
     exact h3.symm
-  refine ⟨N / M, div_pos hN hM, ?_⟩
-  have hconj : conj a = ((N / M : ℝ) : ℂ) := by rw [hreal, Complex.conj_ofReal]
-  rwa [hconj] at hP
+  have ha' : a = ((N / M : ℝ) : ℂ) := by
+    rw [← Complex.conj_conj a, hreal, Complex.conj_ofReal]
+  exact ⟨N / M, div_pos hN hM, ha' ▸ hP⟩
 
 /-- Being a Hilbert point does not depend on the values on a null set. -/
 theorem IsHilbertPoint.congr_ae {ψ : (ι → Circle) → ℂ} (h : IsHilbertPoint p φ)
@@ -371,15 +399,8 @@ theorem IsHilbertPoint.memHardy_two (hp : 1 ≤ p) (h : IsHilbertPoint p φ) : M
   rcases le_or_gt 2 p with h2 | h2
   · exact h.memHardy.mono_exponent h2
   have hpt : p ≠ ∞ := (h2.trans ENNReal.ofNat_lt_top).ne
-  set q := ENNReal.conjExponent p
-  have : p.HolderConjugate q := ENNReal.HolderConjugate.conjExponent hp
-  have hψ : MemLp (dualFun p.toReal φ) q (haarT ι) := memLp_dualFun hpt h.memHardy.memLp
   obtain ⟨l, hl, hP⟩ := (theorem_2_2_a hp hpt h.memHardy h.ne_zero).1 h
-  obtain ⟨χ, hχ, hPχ⟩ :=
-    exists_isRieszProj (hψ.mono_exponent (two_le_of_holderConjugate (p := p) h2.le))
-  refine (hχ.const_mul (l : ℂ)⁻¹).congr_ae ?_
-  filter_upwards [hPχ.ae_eq hP] with z hz
-  rw [hz, inv_mul_cancel_left₀ (by exact_mod_cast hl.ne')]
+  exact memHardy_two_of_isRieszProj_mul hp hpt h.memHardy (by exact_mod_cast hl.ne') hP
 
 /-- A Hilbert point in `H^p(𝕋^d)` is in the dual space `(H^p(𝕋^d))*`. -/
 theorem IsHilbertPoint.dualNorm_lt_top (hp : 1 ≤ p) (h : IsHilbertPoint p φ) :
@@ -390,7 +411,7 @@ theorem IsHilbertPoint.dualNorm_lt_top (hp : 1 ≤ p) (h : IsHilbertPoint p φ) 
     · have hφ1 : MemLp φ 1 (haarT ι) := h.memHardy.memLp.mono_exponent hp
       refine ⟨_, hφ1.eLpNorm_lt_top.ne, fun c hc ↦ ?_⟩
       rw [hpt, mul_comm]
-      exact enorm_pairing_le (p := ∞) (q := 1) (memHardy_trigPoly hc ∞).memLp hφ1
+      exact eNorm_pairing_le (p := ∞) (q := 1) (memHardy_trigPoly hc ∞).memLp hφ1
     set q := ENNReal.conjExponent p
     have : p.HolderConjugate q := ENNReal.HolderConjugate.conjExponent hp
     have hψ : MemLp (dualFun p.toReal φ) q (haarT ι) := memLp_dualFun hpt h.memHardy.memLp
@@ -398,23 +419,72 @@ theorem IsHilbertPoint.dualNorm_lt_top (hp : 1 ≤ p) (h : IsHilbertPoint p φ) 
     have hl0 : ‖(l : ℂ)‖ₑ ≠ 0 := by simpa using hl.ne'
     refine ⟨‖(l : ℂ)‖ₑ⁻¹ * eLpNorm (dualFun p.toReal φ) q (haarT ι),
       ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hl0) hψ.eLpNorm_lt_top.ne, fun c hc ↦ ?_⟩
-    have h1 := enorm_pairing_le (memHardy_trigPoly hc p).memLp hψ
+    have h1 := eNorm_pairing_le (memHardy_trigPoly hc p).memLp hψ
     rw [hP.pairing_trigPoly hc, pairing_const_mul_right, Complex.conj_ofReal, eNorm_mul] at h1
     rw [mul_assoc, mul_comm (eLpNorm _ _ _)]
     exact (ENNReal.mul_le_iff_le_inv hl0 eNorm_ne_top).1 h1
   obtain ⟨C, hC, hle⟩ := key
   exact (iSup₂_le fun c hc ↦ ENNReal.div_le_of_le_mul (hle c hc)).trans_lt hC.lt_top
 
+/-- The coefficients of `φ ∈ H^p`, `1 ≤ p ≤ 2`, are square summable, with `ℓ²` norm at most
+`‖φ‖_*`: the bound on a finite set `S` of the spectrum. -/
+private theorem sqrt_sum_sq_norm_coeff_le (hp : 1 ≤ p) (hp2 : p ≤ 2) (hφ : MemHardy p φ)
+    (h : dualNorm p φ < ∞) (S : Finset (ι →₀ ℤ)) (hS : ∀ α ∈ S, coeff φ α ≠ 0) :
+    √(∑ α ∈ S, ‖coeff φ α‖ ^ 2) ≤ (dualNorm p φ).toReal := by
+  classical
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hint : Integrable φ (haarT ι) := hφ.memLp.integrable hp
+  set D := dualNorm p φ
+  set d : (ι →₀ ℤ) →₀ ℂ := Finsupp.onFinset S (fun α ↦ if α ∈ S then coeff φ α else 0)
+    (fun α hα ↦ by by_contra hn; simp [hn] at hα) with hd
+  have hdval : ∀ α ∈ S, d α = coeff φ α := fun α hα ↦ by simp [hd, hα]
+  have hdsupp : d.support = S := by
+    refine Finset.Subset.antisymm Finsupp.support_onFinset_subset fun α hα ↦ ?_
+    rw [Finsupp.mem_support_iff, hdval α hα]
+    exact hS α hα
+  have hdan : IsAnalytic d := fun α hα ↦ by
+    rw [hdsupp] at hα
+    by_contra hn
+    exact hS α hα (hφ.coeff_eq_zero α hn)
+  set A := ∑ α ∈ S, ‖coeff φ α‖ ^ 2 with hA
+  have hA0 : 0 ≤ A := Finset.sum_nonneg fun _ _ ↦ by positivity
+  have hpair : pairing (trigPoly d) φ = (A : ℂ) := by
+    rw [pairing_trigPoly hint, Finsupp.sum, hdsupp, hA, Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun α hα ↦ ?_
+    rw [hdval α hα, Complex.mul_conj', Complex.ofReal_pow]
+  have hd2 : eLpNorm (trigPoly d) 2 (haarT ι) = ENNReal.ofReal √A := by
+    rw [eLpNorm_two_trigPoly, hdsupp, hA]
+    congr 2
+    exact Finset.sum_congr rfl fun α hα ↦ by rw [hdval α hα]
+  have h1 := eNorm_pairing_trigPoly_le (φ := φ) hp0 hdan
+  have h3 : ENNReal.ofReal A ≤ ENNReal.ofReal (D.toReal * √A) := by
+    rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal h.ne, ← hd2]
+    rw [hpair, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hA0] at h1
+    exact h1.trans (mul_le_mul_right (eLpNorm_le_eLpNorm_of_exponent_le hp2) _)
+  rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at h3
+  rcases hA0.eq_or_lt with h0 | h0
+  · rw [← h0, Real.sqrt_zero]; exact ENNReal.toReal_nonneg
+  refine le_of_mul_le_mul_right ?_ (Real.sqrt_pos.2 h0)
+  rwa [Real.mul_self_sqrt hA0]
+
+/-- A polynomial whose coefficients are bounded by those of `φ ∈ H^p`, `1 ≤ p ≤ 2`, has `L²` norm
+at most `‖φ‖_*`. -/
+private theorem eLpNorm_two_trigPoly_le_dualNorm (hp : 1 ≤ p) (hp2 : p ≤ 2) (hφ : MemHardy p φ)
+    (h : dualNorm p φ < ∞) {c : (ι →₀ ℤ) →₀ ℂ}
+    (hc : ∀ α ∈ c.support, coeff φ α ≠ 0 ∧ ‖c α‖ ≤ ‖coeff φ α‖) :
+    eLpNorm (trigPoly c) 2 (haarT ι) ≤ dualNorm p φ := by
+  rw [eLpNorm_two_trigPoly, ← ENNReal.ofReal_toReal h.ne]
+  refine ENNReal.ofReal_le_ofReal (le_trans (Real.sqrt_le_sqrt ?_)
+    (sqrt_sum_sq_norm_coeff_le hp hp2 hφ h c.support fun α hα ↦ (hc α hα).1))
+  exact Finset.sum_le_sum fun α hα ↦ by gcongr; exact (hc α hα).2
+
 /-- `H^p(𝕋^d) ∩ (H^p(𝕋^d))* ⊆ H²(𝕋^d)`. -/
 theorem memHardy_two_of_dualNorm_lt_top (hp : 1 ≤ p) (hφ : MemHardy p φ) (h : dualNorm p φ < ∞) :
     MemHardy 2 φ := by
-  classical
   rcases le_or_gt 2 p with h2 | h2
   · exact hφ.mono_exponent h2
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hint : Integrable φ (haarT ι) := hφ.memLp.integrable hp
   obtain ⟨ν, c, hν, -, hc, -, ht⟩ := exists_average_tendsto hint
-  set D := dualNorm p φ
   have hcoeff : ∀ N, ∀ α ∈ (c N).support, coeff φ α ≠ 0 ∧ ‖c N α‖ ≤ ‖coeff φ α‖ := by
     intro N α hα
     have := hν N
@@ -425,44 +495,8 @@ theorem memHardy_two_of_dualNorm_lt_top (hp : 1 ≤ p) (hφ : MemHardy p φ) (h 
     refine ⟨fun h0 ↦ Finsupp.mem_support_iff.1 hα (by rw [hc, h0, mul_zero]), ?_⟩
     rw [hc, norm_mul]
     exact mul_le_of_le_one_left (norm_nonneg _) h1
-  have hbound : ∀ N, eLpNorm (trigPoly (c N)) 2 (haarT ι) ≤ D := by
-    intro N
-    set S := (c N).support with hS
-    set d : (ι →₀ ℤ) →₀ ℂ := Finsupp.onFinset S (fun α ↦ if α ∈ S then coeff φ α else 0)
-      (fun α hα ↦ by by_contra hn; simp [hn] at hα) with hd
-    have hdval : ∀ α ∈ S, d α = coeff φ α := fun α hα ↦ by simp [hd, hα]
-    have hdsupp : d.support = S := by
-      refine Finset.Subset.antisymm Finsupp.support_onFinset_subset fun α hα ↦ ?_
-      rw [Finsupp.mem_support_iff, hdval α hα]
-      exact (hcoeff N α hα).1
-    have hdan : IsAnalytic d := fun α hα ↦ by
-      rw [hdsupp] at hα
-      by_contra hn
-      exact (hcoeff N α hα).1 (hφ.coeff_eq_zero α hn)
-    set A := ∑ α ∈ S, ‖coeff φ α‖ ^ 2 with hA
-    have hA0 : 0 ≤ A := Finset.sum_nonneg fun _ _ ↦ by positivity
-    have hpair : pairing (trigPoly d) φ = (A : ℂ) := by
-      rw [pairing_trigPoly hint, Finsupp.sum, hdsupp, hA, Complex.ofReal_sum]
-      refine Finset.sum_congr rfl fun α hα ↦ ?_
-      rw [hdval α hα, Complex.mul_conj', Complex.ofReal_pow]
-    have hd2 : eLpNorm (trigPoly d) 2 (haarT ι) = ENNReal.ofReal √A := by
-      rw [eLpNorm_trigPoly_two, hdsupp, hA]
-      congr 2
-      exact Finset.sum_congr rfl fun α hα ↦ by rw [hdval α hα]
-    have h1 := enorm_pairing_trigPoly_le (φ := φ) hp0 hdan
-    have h3 : ENNReal.ofReal A ≤ ENNReal.ofReal (D.toReal * √A) := by
-      rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal h.ne, ← hd2]
-      rw [hpair, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hA0] at h1
-      exact h1.trans (mul_le_mul_right (eLpNorm_le_eLpNorm_of_exponent_le h2.le) _)
-    rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at h3
-    have h4 : √A ≤ D.toReal := by
-      rcases hA0.eq_or_lt with h0 | h0
-      · rw [← h0, Real.sqrt_zero]; exact ENNReal.toReal_nonneg
-      refine le_of_mul_le_mul_right ?_ (Real.sqrt_pos.2 h0)
-      rwa [Real.mul_self_sqrt hA0]
-    rw [eLpNorm_trigPoly_two, ← ENNReal.ofReal_toReal h.ne, ← hS]
-    refine ENNReal.ofReal_le_ofReal (le_trans (Real.sqrt_le_sqrt ?_) h4)
-    exact Finset.sum_le_sum fun α hα ↦ by gcongr; exact (hcoeff N α hα).2
+  have hbound : ∀ N, eLpNorm (trigPoly (c N)) 2 (haarT ι) ≤ dualNorm p φ := fun N ↦
+    eLpNorm_two_trigPoly_le_dualNorm hp h2.le hφ h (hcoeff N)
   have hm : ∀ N, AEStronglyMeasurable (trigPoly (c N)) (haarT ι) := fun N ↦
     (continuous_trigPoly _).aestronglyMeasurable
   have hL1 : Tendsto (fun N ↦ eLpNorm (trigPoly (c N) - φ) 1 (haarT ι)) atTop (𝓝 0) := by
@@ -470,7 +504,7 @@ theorem memHardy_two_of_dualNorm_lt_top (hp : 1 ≤ p) (hφ : MemHardy p φ) (h 
     rw [eLpNorm_sub_comm]
   obtain ⟨ns, -, hae⟩ :=
     (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hL1).exists_seq_tendsto_ae
-  have hle : eLpNorm φ 2 (haarT ι) ≤ D :=
+  have hle : eLpNorm φ 2 (haarT ι) ≤ dualNorm p φ :=
     (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hm (ns n)) φ hint.aestronglyMeasurable hae).trans
       (liminf_le_of_frequently_le' (.of_forall fun n ↦ hbound (ns n)))
   refine ⟨?_, hφ.coeff_eq_zero⟩
@@ -521,17 +555,9 @@ theorem IsHilbertPoint.isOrthogonal_iff (hp : 1 ≤ p) (hpt : p ≠ ∞) (h : Is
     rw [eNorm_zero, zero_mul] at h4
     simpa using htp.add h4
   obtain ⟨n, hn⟩ := (hsum.eventually_lt_const hε).exists
-  refine ⟨c n - t n • d, (hc n).sub_trigPoly (hd.smul_trigPoly _), ?_, lt_of_le_of_lt ?_ hn⟩
-  · have hint := h.memHardy.memLp.integrable hp
-    have : pairing (trigPoly (c n - t n • d)) φ = t n - t n * pairing (trigPoly d) φ := by
-      simp only [t, pairing]
-      rw [← integral_const_mul, ← integral_sub (integrable_trigPoly_mul_conj hint _)
-        ((integrable_trigPoly_mul_conj hint d).const_mul _)]
-      congr 1
-      funext z
-      rw [trigPoly_sub_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    rw [this, hd1, mul_one, sub_self]
+  refine ⟨c n - t n • d, (hc n).sub (hd.smul _), ?_, lt_of_le_of_lt ?_ hn⟩
+  · rw [pairing_trigPoly_sub_smul (h.memHardy.memLp.integrable hp), hd1, mul_one]
+    exact sub_self _
   · have : f - trigPoly (c n - t n • d) = (f - trigPoly (c n)) + t n • trigPoly d := by
       rw [trigPoly_sub_smul]; abel
     rw [this, ← eLpNorm_const_smul]
@@ -570,7 +596,7 @@ theorem dualNorm_eq_iSup_memHardy {q : ℝ≥0∞} [p.HolderConjugate q] (hφ : 
     exact le_top
   obtain ⟨c, hc, ht⟩ := (hg.mono_exponent hp).exists_tendsto
   have hle : ∀ n, ‖pairing (trigPoly (c n)) φ‖ₑ ≤ dualNorm p φ * eLpNorm g p (haarT ι) :=
-    fun n ↦ (enorm_pairing_trigPoly_le hp0 (hc n)).trans
+    fun n ↦ (eNorm_pairing_trigPoly_le hp0 (hc n)).trans
       (mul_le_mul_right ((ht p hp hg.memLp).1 n) _)
   rcases eq_or_ne p ∞ with hpt | hpt
   swap
@@ -610,14 +636,16 @@ lemma isHilbertPoint_of_forall_memHardy_two (hp : 1 ≤ p) (hφ : MemHardy p φ)
   exact isHilbertPoint_of_lt_two hp h2 hφ h0 fun c hc hc0 ↦
     H _ (memHardy_trigPoly hc p) (memHardy_trigPoly hc 2) hc0
 
-private lemma pairing_add_left {g h k : (ι → Circle) → ℂ} (hg : MemLp g 2 (haarT ι))
+/-- The pairing on `L²` is additive in the first function. -/
+private theorem pairing_add_left {g h k : (ι → Circle) → ℂ} (hg : MemLp g 2 (haarT ι))
     (hh : MemLp h 2 (haarT ι)) (hk : MemLp k 2 (haarT ι)) :
     pairing (g + h) k = pairing g k + pairing h k := by
   simp only [pairing, Pi.add_apply, add_mul]
   exact integral_add (integrable_mul_conj (p := 2) (q := 2) hg hk)
     (integrable_mul_conj (p := 2) (q := 2) hh hk)
 
-private lemma pairing_self_ne_zero (hφ : MemLp φ 2 (haarT ι)) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
+/-- `⟨φ, φ⟩ ≠ 0` if `φ ∈ L²` is not zero a.e. -/
+private theorem pairing_self_ne_zero (hφ : MemLp φ 2 (haarT ι)) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
     pairing φ φ ≠ 0 := by
   have := integral_norm_rpow_pos two_ne_zero ENNReal.ofNat_ne_top hφ h0
   rw [pairing_self_eq]
@@ -643,7 +671,7 @@ theorem theorem_2_2_b (hp : 1 ≤ p) (hφ : MemHardy p φ) (hφ2 : MemHardy 2 φ
     refine le_antisymm ?_ ?_
     swap
     · rw [haP, mul_comm]
-      exact enorm_pairing_le_dualNorm_two hp hφ2.memLp hφ hφ2
+      exact eNorm_pairing_le_dualNorm_two hp hφ2.memLp hφ hφ2
     rw [mul_comm, ← ENNReal.le_div_iff_mul_le (.inl ha0) (.inl hat)]
     refine iSup₂_le fun c hc ↦ ENNReal.div_le_of_le_mul ?_
     rw [← ENNReal.mul_div_right_comm, ENNReal.le_div_iff_mul_le (.inl ha0) (.inl hat)]
@@ -678,7 +706,7 @@ theorem theorem_2_2_b (hp : 1 ≤ p) (hφ : MemHardy p φ) (hφ2 : MemHardy 2 φ
   · intro H
     refine isHilbertPoint_of_forall_memHardy_two hp hφ h0 fun f hf hf2 hf0 ↦ ?_
     have hsum : MemHardy p (φ + f) := hφ.add hp hf
-    have h1 := enorm_pairing_le_dualNorm_two hp hφ2.memLp hsum (hφ2.add one_le_two hf2)
+    have h1 := eNorm_pairing_le_dualNorm_two hp hφ2.memLp hsum (hφ2.add one_le_two hf2)
     rw [pairing_add_left hφ2.memLp hf2.memLp hφ2.memLp, hf0, add_zero, ← haP] at h1
     refine (ENNReal.mul_le_mul_iff_right hB0 hBt).1 ?_
     calc B * a ≤ dualNorm p φ * eLpNorm (φ + f) p (haarT ι) * a := mul_le_mul_left h1 _
@@ -703,7 +731,7 @@ theorem corollary_2_3 (hp : 1 ≤ p) (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haar
     have hP0 := pairing_self_ne_zero hφ2.memLp h0
     have h22 := (theorem_2_2_b hp hφ hφ2 h0).1 H
     rw [eLpNorm_two_sq hφ2.memLp] at h22
-    have h1 := enorm_pairing_le_dualNorm_two hp hφ2.memLp hf hf2
+    have h1 := eNorm_pairing_le_dualNorm_two hp hφ2.memLp hf hf2
     rw [hproj, eLpNorm_const_smul, div_eq_mul_inv, eNorm_mul, eNorm_inv hP0, mul_right_comm,
       ← div_eq_mul_inv]
     refine ENNReal.div_le_of_le_mul ?_
