@@ -607,8 +607,9 @@ theorem sameModulus_of_isHilbertPoint_two_variables {p : ℝ≥0∞} (hp : 1 ≤
   sorry
 
 /-- **Conjecture 3.1** of the paper: Theorem 1.4 holds for `1 ≤ p < 2`. It is true for `d = 2`
-(`sameModulus_of_isHilbertPoint_two_variables`) and **false** for `d = 3`
-(`not_conjecture31`). -/
+(`sameModulus_of_isHilbertPoint_two_variables`) and **false**
+(`not_conjecture31`): for `d = 3` and every `p < 2` close to `2` there is a counterexample
+(`eventually_exists_isHilbertPoint`). -/
 @[expose] def Conjecture31 : Prop :=
   ∀ (d : ℕ) (p : ℝ), 1 ≤ p → p < 2 → ∀ c : Fin d → ℂ,
     IsHilbertPoint (.ofReal p) (lin c) → SameModulus c
@@ -692,13 +693,15 @@ public noncomputable section
 
 namespace HilbertPoints
 
-/-- For every `p < 2` close to `2` there is `0 < b < 1` such that `z₁ + z₂ + b z₃` is a Hilbert
-point in `H^p(𝕋³)`. -/
+/-- **Step 4.** For every `p < 2` close to `2` there is `0 < b < 1` such that `z₁ + z₂ + b z₃` is a
+Hilbert point in `H^p(𝕋³)`. So `p` runs through an interval `(2 - ε, 2)`; `b` depends on `p`. -/
 theorem eventually_exists_isHilbertPoint :
     ∀ᶠ p : ℝ in 𝓝[<] 2, ∃ b ∈ Ioo (0 : ℝ) 1, IsHilbertPoint (.ofReal p) (lin ![1, 1, (b : ℂ)]) := by
   sorry
 
-/-- **Conjecture 3.1 of the paper is false.** -/
+/-- **Step 5: Conjecture 3.1 of the paper is false.** The conjecture is a statement for all `d` and
+all `1 ≤ p < 2`; it fails for `d = 3` and `p` close to `2`, with the polynomial `z₁ + z₂ + b z₃` of
+`eventually_exists_isHilbertPoint`, whose coefficients have moduli `1, 1, b` with `b < 1`. -/
 theorem not_conjecture31 : ¬ Conjecture31 := by
   sorry
 
