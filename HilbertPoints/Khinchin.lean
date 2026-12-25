@@ -410,8 +410,9 @@ theorem eq_1_6 (hp : 2 ≤ p) (c : ι → ℂ) :
     exact le_mul_of_one_le_left hn (le_max_left _ _)
   · exact (theorem_5_2 hp c).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hn)
 
-/-- The upper estimate in (1.6) for `1 ≤ p ≤ 2`, a consequence of Hölder's inequality. -/
-theorem khinchin_le_norm2 (hp : 1 ≤ p) (hp2 : p ≤ 2) (c : ι → ℂ) : khinchin p c ≤ norm2 c := by
-  exact khinchin_two c ▸ khinchin_mono_exponent hp2 c
+/-- The upper estimate in (1.6) for `p ≤ 2` (`1 ≤ p ≤ 2` in the paper), a consequence of Hölder's
+inequality. -/
+theorem khinchin_le_norm2 (hp2 : p ≤ 2) (c : ι → ℂ) : khinchin p c ≤ norm2 c :=
+  khinchin_two c ▸ khinchin_mono_exponent hp2 c
 
 end HilbertPoints
