@@ -219,16 +219,27 @@ private theorem multinomial_add_single [DecidableEq ι] {n : ℕ} {β : ι → �
   rw [← h2] at h1
   linear_combination h1
 
+/-- `|w|^{2n} w = w^{n+1} conj(w)^n`. -/
+theorem norm_pow_two_mul_mul_self (n : ℕ) (w : ℂ) :
+    ((‖w‖ ^ (2 * n) : ℝ) : ℂ) * w = w ^ (n + 1) * conj w ^ n := by
+  rw [pow_mul, Complex.ofReal_pow, Complex.ofReal_pow, ← Complex.mul_conj', mul_pow]
+  ring
+
+omit [Fintype ι] in
+/-- `|φ|^{2n} φ = φ^{n+1} conj(φ)^n`, that is, `|φ|^{p-2} φ` for `p = 2(n + 1)`. -/
+theorem dualFun_two_mul_add_one (n : ℕ) (φ : (ι → Circle) → ℂ) (z : ι → Circle) :
+    dualFun (2 * (n + 1)) φ z = φ z ^ (n + 1) * conj (φ z) ^ n := by
+  rw [dualFun, show (2 * (n + 1) - 2 : ℝ) = (2 * n : ℕ) by push_cast; ring, Real.rpow_natCast,
+    norm_pow_two_mul_mul_self]
+
 /-- The formula (3.6) for `p = 2n + 2`: the coefficient of `z_j` in `|φ|^{2n} φ`, for
 `φ(z) = ∑ c_j z_j`. -/
 theorem eq_3_6 [DecidableEq ι] (c : ι → ℂ) (n : ℕ) (j : ι) :
     coeff (fun z ↦ (‖lin c z‖ ^ (2 * n) : ℝ) * lin c z) (Finsupp.single j 1) =
       (n + 1) * c j * radialMean (2 * n) c j := by
   have hf : (fun z : ι → Circle ↦ ((‖lin c z‖ ^ (2 * n) : ℝ) : ℂ) * lin c z) =
-      fun z ↦ lin c z ^ (n + 1) * conj (lin c z) ^ n := by
-    funext z
-    rw [pow_mul, Complex.ofReal_pow, Complex.ofReal_pow, ← Complex.mul_conj', mul_pow]
-    ring
+      fun z ↦ lin c z ^ (n + 1) * conj (lin c z) ^ n :=
+    funext fun z ↦ norm_pow_two_mul_mul_self n (lin c z)
   rw [hf, coeff_lin_pow_mul_conj_pow, Finset.sum_comm, radialMean_two_mul, Complex.ofReal_sum,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun β hβ ↦ ?_

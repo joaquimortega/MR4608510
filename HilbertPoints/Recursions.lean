@@ -275,10 +275,7 @@ private theorem dualFun_lin_two_even (n : ℕ) (z : Fin 2 → Circle) :
     ring
   have h2 : dualFun (2 * (n + 1)) (lin 1) z =
       ((z 0 : ℂ) + z 1) ^ (n + 1) * conj ((z 0 : ℂ) + z 1) ^ n := by
-    rw [dualFun, h1, show (2 * (n + 1) : ℝ) - 2 = (2 * n : ℕ) by push_cast; ring,
-      Real.rpow_natCast, pow_mul, Complex.ofReal_pow, Complex.ofReal_pow,
-      ← Complex.mul_conj', mul_pow]
-    ring
+    rw [dualFun_two_mul_add_one, h1]
   have h3 : dualFun (2 * (n + 1)) (lin 1) z =
       ((z 0 : ℂ) + z 1) ^ (2 * n + 1) * ((z 0 : ℂ)⁻¹ ^ n * (z 1 : ℂ)⁻¹ ^ n) := by
     rw [h2, hconj, mul_pow, mul_pow, show 2 * n + 1 = (n + 1) + n by ring,

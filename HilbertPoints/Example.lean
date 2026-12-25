@@ -377,16 +377,6 @@ theorem isHilbertPoint_cubic_iff {p : ℝ} (hp : 1 ≤ p) :
 
 /-! ### The formula (6.3) -/
 
-/-- `|ψ|^{2n} ψ = ψ^{n+1} conj(ψ)^n`. -/
-private theorem dualFun_even_lin (n : ℕ) (z : Fin 3 → Circle) :
-    dualFun (2 * (n + 1)) (lin (1 : Fin 3 → ℂ)) z =
-      lin 1 z ^ (n + 1) * conj (lin 1 z) ^ n := by
-  have e : (2 * (n + 1) - 2 : ℝ) = ((2 * n : ℕ) : ℝ) := by push_cast; ring
-  rw [dualFun, e, Real.rpow_natCast, pow_mul, pow_succ (lin 1 z) n,
-    mul_right_comm, ← mul_pow, Complex.mul_conj']
-  push_cast
-  ring
-
 /-- The formula (6.3) for `Φ(2(n + 1))`. -/
 theorem eq_6_3 (n : ℕ) :
     cubicCoeff (2 * (n + 1)) = (n + 1) * ∑ β ∈ Finset.piAntidiag (Finset.univ : Finset (Fin 3)) n,
@@ -395,7 +385,7 @@ theorem eq_6_3 (n : ℕ) :
   have h1 : cubicCoeff (2 * (n + 1)) =
       coeff (fun z ↦ lin (1 : Fin 3 → ℂ) z ^ (n + 1) * conj (lin 1 z) ^ n) freqThird := by
     rw [cubicCoeff_eq_coeff_lin]
-    simp only [coeff, dualFun_even_lin]
+    simp only [coeff, dualFun_two_mul_add_one]
   have hmp (α : Fin 3 → ℕ) : multiPow (1 : Fin 3 → ℂ) α = 1 := by simp [multiPow]
   rw [h1, coeff_lin_pow_mul_conj_pow, Finset.sum_comm, Finset.mul_sum]
   refine Finset.sum_congr rfl fun β hβ ↦ ?_
