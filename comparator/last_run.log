@@ -1,0 +1,78 @@
+Resolving dependencies
+Building HilbertPointsChallenge
+⚠ [18399/18401] Replayed HilbertPointsChallenge
+warning: HilbertPointsChallenge.lean:300:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:330:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:359:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:389:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:395:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:407:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:438:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:444:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:474:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:482:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:487:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:492:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:499:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:505:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:510:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:517:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:528:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:535:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:540:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:546:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:581:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:588:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:594:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:600:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:605:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:619:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:649:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:655:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:662:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:670:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:698:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:705:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:733:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:738:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:767:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:773:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:778:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:783:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:789:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:795:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:803:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:810:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:817:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:822:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:828:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:834:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:841:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:856:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:882:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:911:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:919:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:927:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:932:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:940:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:948:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:955:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:986:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:993:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1040:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1048:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1081:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1086:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1093:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1099:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1106:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1113:8: declaration uses `sorry`
+warning: HilbertPointsChallenge.lean:1141:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HilbertPoints.lemma_2_1, HilbertPoints.theorem_2_2_a, HilbertPoints.IsHilbertPoint.memHardy_two, HilbertPoints.dualNorm_eq_iSup_memHardy, HilbertPoints.IsHilbertPoint.isOrthogonal_iff, HilbertPoints.IsHilbertPoint.isOrthogonal_iff_pairing, HilbertPoints.theorem_2_2_b, HilbertPoints.dualNorm_eq_top, HilbertPoints.corollary_2_3, HilbertPoints.existsUnique_isSupportingHyperplane, HilbertPoints.corollary_2_4, HilbertPoints.isHilbertPoint_two_iff, HilbertPoints.isHilbertPoint_top_of_eventually, HilbertPoints.corollary_2_5, HilbertPoints.theorem_1_1, HilbertPoints.eq_3_6, HilbertPoints.eq_3_7, HilbertPoints.isRieszProj_lin, HilbertPoints.theorem_1_2, HilbertPoints.lemma_3_1, HilbertPoints.eq_3_8, HilbertPoints.lemma_3_3, HilbertPoints.isHilbertPoint_lin_iff, HilbertPoints.theorem_1_3, HilbertPoints.lemma_3_2, HilbertPoints.theorem_1_4, HilbertPoints.sameModulus_of_isHilbertPoint_two_variables, HilbertPoints.isHilbertPoint_sum_pow, HilbertPoints.lemma_4_1, HilbertPoints.norm2_step, HilbertPoints.step_eq_self_iff, HilbertPoints.iterate_step_eq_zero, HilbertPoints.exists_iterate_step_eq, HilbertPoints.norm_iterate_step_eq, HilbertPoints.norm_iterate_step_lt, HilbertPoints.tendsto_iterate_step, HilbertPoints.theorem_4_2, HilbertPoints.norm_step_lt_two_variables, HilbertPoints.lt_norm_step_two_variables, HilbertPoints.iterate_step_two_variables_of_eq, HilbertPoints.tendsto_iterate_step_two_variables_left, HilbertPoints.tendsto_iterate_step_two_variables_right, HilbertPoints.eq_zero_of_question41, HilbertPoints.lemma_1_5, HilbertPoints.isCriticalOnSphere_of_isMaxOn, HilbertPoints.lemma_5_1, HilbertPoints.tendsto_khinchin, HilbertPoints.theorem_5_2, HilbertPoints.theorem_5_2_isLeast, HilbertPoints.eq_1_6, HilbertPoints.khinchin_le_norm2, HilbertPoints.isRieszProj_fourMonomials, HilbertPoints.theorem_6_1, HilbertPoints.eq_zero_of_natCast_eq_zero, HilbertPoints.exists_eLpNorm_top_cubic_sub_lt, HilbertPoints.eq_6_2, HilbertPoints.isHilbertPoint_cubic_iff, HilbertPoints.eq_6_3, HilbertPoints.eq_6_4, HilbertPoints.theorem_6_2, HilbertPoints.coeff_dualFun_sum_eq_zero, HilbertPoints.coeff_dualFun_sum_add_two, HilbertPoints.eq_6_6, HilbertPoints.finite_setOf_isHilbertPoint_cubic, HilbertPoints.eq_6_7, HilbertPoints.eventually_exists_isHilbertPoint, HilbertPoints.not_conjecture31, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from HilbertPointsChallenge
+Building HilbertPointsSolution
+Build completed successfully (20108 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HilbertPoints.lemma_2_1, HilbertPoints.theorem_2_2_a, HilbertPoints.IsHilbertPoint.memHardy_two, HilbertPoints.dualNorm_eq_iSup_memHardy, HilbertPoints.IsHilbertPoint.isOrthogonal_iff, HilbertPoints.IsHilbertPoint.isOrthogonal_iff_pairing, HilbertPoints.theorem_2_2_b, HilbertPoints.dualNorm_eq_top, HilbertPoints.corollary_2_3, HilbertPoints.existsUnique_isSupportingHyperplane, HilbertPoints.corollary_2_4, HilbertPoints.isHilbertPoint_two_iff, HilbertPoints.isHilbertPoint_top_of_eventually, HilbertPoints.corollary_2_5, HilbertPoints.theorem_1_1, HilbertPoints.eq_3_6, HilbertPoints.eq_3_7, HilbertPoints.isRieszProj_lin, HilbertPoints.theorem_1_2, HilbertPoints.lemma_3_1, HilbertPoints.eq_3_8, HilbertPoints.lemma_3_3, HilbertPoints.isHilbertPoint_lin_iff, HilbertPoints.theorem_1_3, HilbertPoints.lemma_3_2, HilbertPoints.theorem_1_4, HilbertPoints.sameModulus_of_isHilbertPoint_two_variables, HilbertPoints.isHilbertPoint_sum_pow, HilbertPoints.lemma_4_1, HilbertPoints.norm2_step, HilbertPoints.step_eq_self_iff, HilbertPoints.iterate_step_eq_zero, HilbertPoints.exists_iterate_step_eq, HilbertPoints.norm_iterate_step_eq, HilbertPoints.norm_iterate_step_lt, HilbertPoints.tendsto_iterate_step, HilbertPoints.theorem_4_2, HilbertPoints.norm_step_lt_two_variables, HilbertPoints.lt_norm_step_two_variables, HilbertPoints.iterate_step_two_variables_of_eq, HilbertPoints.tendsto_iterate_step_two_variables_left, HilbertPoints.tendsto_iterate_step_two_variables_right, HilbertPoints.eq_zero_of_question41, HilbertPoints.lemma_1_5, HilbertPoints.isCriticalOnSphere_of_isMaxOn, HilbertPoints.lemma_5_1, HilbertPoints.tendsto_khinchin, HilbertPoints.theorem_5_2, HilbertPoints.theorem_5_2_isLeast, HilbertPoints.eq_1_6, HilbertPoints.khinchin_le_norm2, HilbertPoints.isRieszProj_fourMonomials, HilbertPoints.theorem_6_1, HilbertPoints.eq_zero_of_natCast_eq_zero, HilbertPoints.exists_eLpNorm_top_cubic_sub_lt, HilbertPoints.eq_6_2, HilbertPoints.isHilbertPoint_cubic_iff, HilbertPoints.eq_6_3, HilbertPoints.eq_6_4, HilbertPoints.theorem_6_2, HilbertPoints.coeff_dualFun_sum_eq_zero, HilbertPoints.coeff_dualFun_sum_add_two, HilbertPoints.eq_6_6, HilbertPoints.finite_setOf_isHilbertPoint_cubic, HilbertPoints.eq_6_7, HilbertPoints.eventually_exists_isHilbertPoint, HilbertPoints.not_conjecture31, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from HilbertPointsSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
