@@ -25,13 +25,6 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {p : ℝ}
 
-/-- `haarC` is a Haar measure. -/
-private theorem isHaarMeasure_haarC'' : haarC.IsHaarMeasure := by
-  unfold haarC
-  infer_instance
-
-attribute [local instance] isHaarMeasure_haarC''
-
 /-- The derivative of `arg` along a curve that avoids the real axis, as the imaginary part of the
 derivative of its logarithm. -/
 private theorem hasDerivAt_arg_of_im_ne_zero {g : ℝ → ℂ} {g' : ℂ} {y : ℝ}

@@ -40,12 +40,6 @@ private theorem isCoset_degreeOne (i₀ : ι) : IsCoset {α : ι →₀ ℤ | �
   rw [mem_ofPred_eq, mem_ofPred_eq, AddMonoidHom.mem_ker, map_sub, h1, sub_eq_zero]
   rfl
 
-/-- `∑ c_j z_j` as a trigonometric polynomial. -/
-private theorem lin_eq_trigPoly (c : ι → ℂ) (z : ι → Circle) :
-    lin c z = trigPoly (∑ j, Finsupp.single (Finsupp.single j 1) (c j)) z := by
-  rw [trigPoly_sum]
-  simp only [trigPoly_single, mono_single, zpow_one, lin, linForm]
-
 /-- If `f̂` vanishes outside the cone, the coefficients of `∑ f̂(e_j) z_j` are those of `f` at the
 frequencies of degree one. -/
 private theorem coeff_lin_coeff {f : (ι → Circle) → ℂ} (hf : ∀ α ∉ cone ι, coeff f α = 0) :
@@ -54,9 +48,9 @@ private theorem coeff_lin_coeff {f : (ι → Circle) → ℂ} (hf : ∀ α ∉ c
   classical
   have hsum : ∀ j : ι, ∑ i, Finsupp.single j (1 : ℤ) i = 1 := fun j ↦ by
     simp [Finsupp.single_apply]
-  rw [funext (lin_eq_trigPoly _), coeff_trigPoly]
+  rw [lin_eq_trigPoly, coeff_trigPoly]
   funext α
-  rw [Finsupp.finsetSum_apply]
+  rw [linPoly, Finsupp.finsetSum_apply]
   by_cases h : ∃ j, Finsupp.single j (1 : ℤ) = α
   · obtain ⟨j, rfl⟩ := h
     rw [indicator_of_mem (hsum j), Finset.sum_eq_single j]
@@ -87,22 +81,8 @@ private theorem coeff_lin_coeff {f : (ι → Circle) → ℂ} (hf : ∀ α ∉ c
 /-- `‖∑ c_j z_j‖_2^2 = ∑ |c_j|^2`. -/
 private theorem sq_eLpNorm_two_lin (c : ι → ℂ) :
     eLpNorm (lin c) 2 (haarT ι) ^ 2 = ENNReal.ofReal (∑ j, ‖c j‖ ^ 2) := by
-  classical
-  obtain ⟨a, ha⟩ : ∃ a, a = ∑ j, Finsupp.single (Finsupp.single j (1 : ℤ)) (c j) := ⟨_, rfl⟩
   have hi : ∫ z, ‖lin c z‖ ^ 2 ∂haarT ι = ∑ j, ‖c j‖ ^ 2 := by
-    have hca : ∀ j, a (Finsupp.single j 1) = c j := by
-      intro j
-      rw [← coeff_lin_single c j, funext (lin_eq_trigPoly c), coeff_trigPoly, ← ha]
-    simp_rw [lin_eq_trigPoly c, ← ha]
-    rw [integral_norm_sq_trigPoly]
-    have hsub : a.support ⊆ Finset.univ.image fun j : ι ↦ Finsupp.single j (1 : ℤ) := by
-      rw [ha]
-      refine Finsupp.support_finsetSum.trans (Finset.biUnion_subset.2 fun j _ ↦ ?_)
-      refine Finsupp.support_single_subset.trans (Finset.singleton_subset_iff.2 ?_)
-      exact Finset.mem_image_of_mem _ (Finset.mem_univ j)
-    rw [Finset.sum_subset hsub fun α _ hα ↦ by simp [Finsupp.notMem_support_iff.1 hα],
-      Finset.sum_image fun i _ j _ e ↦ Finsupp.single_left_injective one_ne_zero e]
-    simp only [hca]
+    rw [integral_norm_lin_sq, sq_norm2]
   have hm : MemLp (lin c) 2 (haarT ι) := (memHardy_lin c 2).memLp
   have hsq := hm.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top
   simp only [ENNReal.toReal_ofNat, Real.rpow_ofNat] at hsq
@@ -335,13 +315,10 @@ theorem lin_coeff_eq_integral {f : (ι → Circle) → ℂ} (hf : MemHardy 1 f) 
   have hfi : Integrable f (haarT ι) := hf.memLp.integrable le_rfl
   have hF : Integrable (fun z ↦ ∫ w : Circle, f (fun i ↦ z i * w) * conj (w : ℂ) ∂haarC)
       (haarT ι) := by
-    have hsk : MeasurePreserving (fun x : Circle × (ι → Circle) ↦ (x.1, x.2 * fun _ ↦ x.1))
-        (haarC.prod (haarT ι)) (haarC.prod (haarT ι)) :=
-      (MeasurePreserving.id haarC).skew_product (g := fun w z ↦ z * fun _ ↦ w)
-        (by fun_prop) (.of_forall fun w ↦ map_mul_right_eq_self (haarT ι) _)
     have h1 : Integrable (fun x : Circle × (ι → Circle) ↦ f (x.2 * fun _ ↦ x.1))
         (haarC.prod (haarT ι)) :=
-      (measurePreserving_snd.comp hsk).integrable_comp_of_integrable hfi
+      ((measurePreserving_diagonal_mul haarC).integrable_comp_of_integrable hfi).congr
+        (.of_forall fun x ↦ by simp only [Function.comp_apply, mul_comm])
     have h2 : Integrable (fun x : Circle × (ι → Circle) ↦
         f (x.2 * fun _ ↦ x.1) * conj (x.1 : ℂ)) (haarC.prod (haarT ι)) :=
       h1.mul_bdd (c := 1) (by fun_prop) (.of_forall fun x ↦ by simp)
@@ -374,10 +351,7 @@ theorem eLpNorm_top_lin (c : ι → ℂ) :
   choose u hu using hu
   have hz : lin c u = ((∑ j, ‖c j‖ : ℝ) : ℂ) := by
     simp [lin, linForm, hu]
-  have hcont : Continuous (lin c) := by
-    unfold lin linForm
-    fun_prop
-  refine le_of_eq_of_le ?_ (enorm_le_eLpNorm_top hcont u)
+  refine le_of_eq_of_le ?_ (enorm_le_eLpNorm_top (continuous_lin c) u)
   rw [hz, ← ofReal_norm, Complex.norm_real,
     Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
 
@@ -385,9 +359,8 @@ theorem eLpNorm_top_lin (c : ι → ℂ) :
 theorem dualNorm_top_lin (c : ι → ℂ) : dualNorm ∞ (lin c) = ⨆ j, ‖c j‖ₑ := by
   classical
   have hφ : Integrable (lin c) (haarT ι) := (memHardy_lin c 1).memLp.integrable le_rfl
-  have hcoeff : coeff (lin c) = coeff (trigPoly (∑ j, Finsupp.single (Finsupp.single j 1) (c j))) :=
-    congrArg coeff (funext (lin_eq_trigPoly c))
-  rw [coeff_trigPoly] at hcoeff
+  have hcoeff : coeff (lin c) = coeff (trigPoly (linPoly c)) := congrArg coeff (lin_eq_trigPoly c)
+  rw [coeff_trigPoly, linPoly] at hcoeff
   refine le_antisymm (iSup₂_le fun a ha ↦ ?_) (iSup_le fun j ↦ ?_)
   · have hpair : pairing (trigPoly a) (lin c) =
         ∑ j, a (Finsupp.single j 1) * conj (c j) := by

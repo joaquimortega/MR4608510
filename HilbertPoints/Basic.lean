@@ -24,10 +24,29 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Countable ι] {p q : ℝ≥0∞} {f g φ ψ χ : (ι → Circle) → ℂ}
 
+/-- `⟨f, g⟩` is the conjugate of `⟨g, f⟩`. -/
+theorem pairing_swap (f g : (ι → Circle) → ℂ) : pairing f g = conj (pairing g f) := by
+  rw [pairing, pairing, ← integral_conj]
+  simp only [map_mul, Complex.conj_conj, mul_comm]
+
+/-- The pairing is linear in the first function with respect to constants. -/
+theorem pairing_const_mul_left (l : ℂ) (g h : (ι → Circle) → ℂ) :
+    pairing (fun z ↦ l * g z) h = l * pairing g h := by
+  simp only [pairing, mul_assoc, integral_const_mul]
+
+/-- The pairing is antilinear in the second function with respect to constants. -/
+theorem pairing_const_mul_right (l : ℂ) (g h : (ι → Circle) → ℂ) :
+    pairing g (fun z ↦ l * h z) = conj l * pairing g h := by
+  rw [pairing, pairing, ← integral_const_mul]
+  congr 1
+  funext z
+  rw [map_mul]
+  ring
+
 /-- Analytic polynomials are in all the Hardy spaces. -/
 theorem memHardy_trigPoly {c : (ι →₀ ℤ) →₀ ℂ} (hc : IsAnalytic c) (p : ℝ≥0∞) :
     MemHardy p (trigPoly c) := by
-  refine ⟨(continuous_trigPoly c).memLp_of_hasCompactSupport (.of_compactSpace _), fun α hα ↦ ?_⟩
+  refine ⟨memLp_of_continuous_haarT (continuous_trigPoly c) p, fun α hα ↦ ?_⟩
   rw [coeff_trigPoly]
   exact Finsupp.notMem_support_iff.1 fun h ↦ hα (hc h)
 
@@ -268,5 +287,53 @@ theorem tendsto_eLpNorm_atTop {X : Type*} [MeasurableSpace X] {μ : Measure X}
   have h' := ENNReal.rpow_le_rpow h (one_div_nonneg.2 hnr.le)
   rwa [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hnr.le), ← ENNReal.rpow_mul,
     ← ENNReal.rpow_mul, mul_one_div_cancel hnr.ne', ENNReal.rpow_one, ENNReal.rpow_one] at h'
+
+/-! ### `1`-homogeneous polynomials -/
+
+/-- `∑ c_j z_j` is continuous on the torus. -/
+theorem continuous_lin {κ : Type*} [Fintype κ] (c : κ → ℂ) : Continuous (lin c) :=
+  continuous_finsetSum _ fun j _ ↦
+    continuous_const.mul (continuous_subtypeVal.comp (continuous_apply j))
+
+/-- `|∑ c_j z_j| ≤ ∑ |c_j|` on the torus. -/
+theorem norm_lin_le {κ : Type*} [Fintype κ] (c : κ → ℂ) (z : κ → Circle) :
+    ‖lin c z‖ ≤ ∑ j, ‖c j‖ := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+  rw [norm_mul, Circle.norm_coe, mul_one]
+
+/-- `φ_j(z, r)` is the value at `z` of the polynomial whose `j`-th coefficient is `r c_j`. -/
+theorem linAt_eq_lin {κ : Type*} [Fintype κ] [DecidableEq κ] (c : κ → ℂ) (j : κ) (r : ℝ)
+    (z : κ → Circle) : linAt c j r z = lin (Function.update c j (r * c j)) z := by
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases eq_or_ne i j with rfl | h
+  · simp only [Function.update_self]; ring
+  · simp [Function.update_of_ne h]
+
+/-! ### The norm of `H²` on the coefficients -/
+
+section norm2
+
+variable {ι : Type*} [Fintype ι]
+
+/-- `norm2` is the norm of the Euclidean space. -/
+theorem norm2_eq_norm (c : ι → ℂ) : norm2 c = ‖WithLp.toLp 2 c‖ := by
+  rw [EuclideanSpace.norm_eq]
+  rfl
+
+/-- `norm2 c > 0` for `c ≠ 0`. -/
+theorem norm2_pos {c : ι → ℂ} (hc : c ≠ 0) : 0 < norm2 c := by
+  rw [norm2_eq_norm, norm_pos_iff]
+  simpa using hc
+
+/-- `norm2` is homogeneous. -/
+theorem norm2_const_mul (a : ℂ) (c : ι → ℂ) : norm2 (fun j ↦ a * c j) = ‖a‖ * norm2 c := by
+  rw [norm2_eq_norm, norm2_eq_norm, ← norm_smul]
+  rfl
+
+/-- `norm2 c ^ 2 = ∑ |c_j|²`. -/
+theorem sq_norm2 (c : ι → ℂ) : norm2 c ^ 2 = ∑ j, ‖c j‖ ^ 2 :=
+  Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+
+end norm2
 
 end HilbertPoints

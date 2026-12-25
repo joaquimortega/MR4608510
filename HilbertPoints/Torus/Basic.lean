@@ -225,6 +225,74 @@ theorem haarT_eq_pi (ι : Type*) [Fintype ι] :
     exact Measure.haarMeasure_self⟩
   exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
 
+/-- `haarC` has total mass one. -/
+instance : IsProbabilityMeasure haarC :=
+  ⟨by
+    rw [haarC, ← TopologicalSpace.PositiveCompacts.coe_top]
+    exact Measure.haarMeasure_self⟩
+
+/-- `haarC` is a Haar measure. -/
+instance : haarC.IsHaarMeasure := by
+  unfold haarC
+  infer_instance
+
+/-- `AddCircle.toCircle` maps the normalized Haar measure to the normalized Haar measure. -/
+theorem measurePreserving_toCircle (T : ℝ) [Fact (0 < T)] :
+    MeasurePreserving (AddCircle.toCircle : AddCircle T → Circle) AddCircle.haarAddCircle
+      haarC := by
+  have hT : T ≠ 0 := (Fact.out : 0 < T).ne'
+  have hc : Continuous (AddCircle.toCircle : AddCircle T → Circle) := AddCircle.continuous_toCircle
+  refine ⟨hc.measurable, ?_⟩
+  have : IsProbabilityMeasure (Measure.map (AddCircle.toCircle : AddCircle T → Circle)
+      AddCircle.haarAddCircle) :=
+    (Measure.isProbabilityMeasure_map_iff hc.aemeasurable).2 inferInstance
+  have : (Measure.map (AddCircle.toCircle : AddCircle T → Circle)
+      AddCircle.haarAddCircle).IsMulLeftInvariant := by
+    refine ⟨fun a ↦ ?_⟩
+    obtain ⟨b, hb⟩ := (AddCircle.homeomorphCircle hT).surjective a
+    rw [AddCircle.homeomorphCircle_apply] at hb
+    rw [Measure.map_map (measurable_const_mul a) hc.measurable]
+    have h : (a * ·) ∘ (AddCircle.toCircle : AddCircle T → Circle) =
+        AddCircle.toCircle ∘ (b + ·) := by
+      funext x
+      simp [← hb, AddCircle.toCircle_add]
+    rw [h, ← Measure.map_map hc.measurable (measurable_const_add b), map_add_left_eq_self]
+  rw [haarC, Measure.haarMeasure_unique (Measure.map _ _)
+    (⊤ : TopologicalSpace.PositiveCompacts Circle), TopologicalSpace.PositiveCompacts.coe_top,
+    measure_univ, one_smul]
+
+/-- `(z, u) ↦ z δ_j(u)` maps `m ⊗ m₁` to `m`. -/
+theorem measurePreserving_mul_mulSingle [DecidableEq ι] (j : ι) :
+    MeasurePreserving (fun p : (ι → Circle) × Circle ↦ p.1 * Pi.mulSingle j p.2)
+      ((haarT ι).prod haarC) (haarT ι) := by
+  have h1 : MeasurePreserving (fun p : Circle × (ι → Circle) ↦ (p.1, p.2 * Pi.mulSingle j p.1))
+      (haarC.prod (haarT ι)) (haarC.prod (haarT ι)) :=
+    (MeasurePreserving.id _).skew_product (g := fun w z ↦ z * Pi.mulSingle j w)
+      (measurable_snd.mul ((continuous_mulSingle j).measurable.comp measurable_fst))
+      (.of_forall fun w ↦ map_mul_right_eq_self (haarT ι) _)
+  exact (measurePreserving_snd.comp h1).comp Measure.measurePreserving_swap
+
+/-- A continuous function on the torus is in every `L^p`. -/
+theorem memLp_of_continuous_haarT {E : Type*} [NormedAddCommGroup E] {g : (ι → Circle) → E}
+    (hg : Continuous g) (p : ℝ≥0∞) : MemLp g p (haarT ι) :=
+  hg.memLp_of_hasCompactSupport (.of_compactSpace _)
+
+/-- A continuous function on the torus is integrable. -/
+theorem integrable_of_continuous_haarT {E : Type*} [NormedAddCommGroup E] {g : (ι → Circle) → E}
+    (hg : Continuous g) : Integrable g (haarT ι) :=
+  hg.integrable_of_hasCompactSupport (.of_compactSpace _)
+
+/-- The integral over the torus is the integral of the averages over one variable. -/
+theorem integral_eq_integral_integral_mulSingle [DecidableEq ι] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {F : (ι → Circle) → E} (hF : Integrable F (haarT ι)) (j : ι) :
+    ∫ z, F z ∂haarT ι = ∫ z, ∫ u, F (z * Pi.mulSingle j u) ∂haarC ∂haarT ι := by
+  have hmp := measurePreserving_mul_mulSingle (ι := ι) j
+  have h := integral_map (μ := (haarT ι).prod haarC) hmp.measurable.aemeasurable (f := F)
+    (by rw [hmp.map_eq]; exact hF.aestronglyMeasurable)
+  rw [hmp.map_eq] at h
+  rw [h]
+  exact integral_prod _ (hmp.integrable_comp_of_integrable hF)
+
 /-- `w^k = -1` for `w = e^{iπ/k}`, `k ≠ 0`. -/
 private theorem coe_exp_pi_div_zpow {k : ℤ} (hk : k ≠ 0) :
     (Circle.exp (Real.pi / k) : ℂ) ^ k = -1 := by
@@ -264,8 +332,7 @@ theorem coeff_trigPoly (c : (ι →₀ ℤ) →₀ ℂ) : coeff (trigPoly c) = c
   classical
   funext β
   have hint (α : ι →₀ ℤ) : Integrable (fun z ↦ c α * mono (α - β) z) (haarT ι) :=
-    ((continuous_mono _).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)).const_mul _
+    (integrable_of_continuous_haarT (continuous_mono _)).const_mul _
   have h (z : ι → Circle) :
       trigPoly c z * conj (mono β z) = ∑ α ∈ c.support, c α * mono (α - β) z := by
     rw [trigPoly, Finsupp.sum, Finset.sum_mul]
@@ -283,9 +350,8 @@ theorem integral_norm_sq_trigPoly (c : (ι →₀ ℤ) →₀ ℂ) :
     ∫ z, ‖trigPoly c z‖ ^ 2 ∂haarT ι = ∑ α ∈ c.support, ‖c α‖ ^ 2 := by
   have hint (α : ι →₀ ℤ) :
       Integrable (fun z ↦ trigPoly c z * conj (c α * mono α z)) (haarT ι) :=
-    ((continuous_trigPoly c).mul (Complex.continuous_conj.comp
-      (continuous_const.mul (continuous_mono α)))).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    integrable_of_continuous_haarT ((continuous_trigPoly c).mul (Complex.continuous_conj.comp
+      (continuous_const.mul (continuous_mono α))))
   have h (z : ι → Circle) : ((‖trigPoly c z‖ ^ 2 : ℝ) : ℂ)
       = ∑ α ∈ c.support, trigPoly c z * conj (c α * mono α z) := by
     rw [Complex.ofReal_pow, ← Complex.mul_conj', ← Finset.mul_sum, ← map_sum]
@@ -464,5 +530,16 @@ theorem enorm_le_eLpNorm_top {F : (ι → Circle) → ℂ} (hF : Continuous F) (
     rw [eLpNorm_exponent_top hF.aestronglyMeasurable] at hw
     exact not_le.2 hw
   exact not_lt.1 fun h ↦ (ho.measure_eq_zero_iff (haarT ι)).1 h0 |>.subset h
+
+/-- The Fourier coefficients of a translate. -/
+theorem coeff_translate (w : ι → Circle) (f : (ι → Circle) → ℂ) (α : ι →₀ ℤ) :
+    coeff (fun z ↦ f (w * z)) α = mono α w * coeff f α := by
+  have h : coeff f α = conj (mono α w) * coeff (fun z ↦ f (w * z)) α := by
+    rw [coeff, ← integral_mul_left_eq_self _ w, coeff, ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    simp only [mono_apply_mul, map_mul]
+    ring
+  rw [h, ← mul_assoc, Complex.mul_conj', norm_mono]
+  simp
 
 end HilbertPoints

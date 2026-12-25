@@ -192,7 +192,7 @@ private theorem integral_mono_fejerMeasure (B : Finset (ι →₀ ℤ)) (α : ι
     push_cast
     ring
   have hint (γ : ι →₀ ℤ) : Integrable (mono γ) (haarT ι) :=
-    (continuous_mono γ).integrable_of_hasCompactSupport (.of_compactSpace _)
+    integrable_of_continuous_haarT (continuous_mono γ)
   have hm : Measurable fun z ↦ ENNReal.ofReal (‖∑ β ∈ B, mono β z‖ ^ 2 / B.card) :=
     ((hcont.norm.pow 2).div_const _).measurable.ennreal_ofReal
   have htr (z : ι → Circle) :
@@ -311,11 +311,6 @@ theorem exists_fejer (ι : Type*) [Countable ι] : ∃ ν : ℕ → Measure (ι 
     push_cast
     field_simp
 
-/-- A continuous function on the torus is in every `L^p`. -/
-private theorem memLp_of_continuous {F : (ι → Circle) → ℂ} (hF : Continuous F) (p : ℝ≥0∞) :
-    MemLp F p (haarT ι) :=
-  hF.memLp_of_hasCompactSupport (.of_compactSpace _)
-
 /-- A function bounded by `C` has `L^p` norm at most `C` on the torus. -/
 private theorem eLpNorm_le_of_bound {F : (ι → Circle) → ℂ} (hF : Continuous F) {C : ℝ}
     (h : ∀ z, ‖F z‖ ≤ C) (p : ℝ≥0∞) : eLpNorm F p (haarT ι) ≤ ENNReal.ofReal C := by
@@ -327,7 +322,7 @@ private theorem average_ae_eq_trigPoly (ν : Measure (ι → Circle)) [IsProbabi
     {h : (ι → Circle) → ℂ} (hh : Integrable h (haarT ι)) {c : (ι →₀ ℤ) →₀ ℂ}
     (hc : ∀ α, c α = (∫ ζ, mono α ζ ∂ν) * coeff h α) :
     average ν h =ᵐ[haarT ι] trigPoly c := by
-  refine ae_eq_of_coeff_eq ?_ ((memLp_of_continuous (continuous_trigPoly c) 1).integrable
+  refine ae_eq_of_coeff_eq ?_ ((memLp_of_continuous_haarT (continuous_trigPoly c) 1).integrable
     le_rfl) (funext fun α ↦ ?_)
   · exact (memLp_average ν le_rfl (memLp_one_iff_integrable.2 hh)).integrable le_rfl
   · rw [coeff_average ν hh, coeff_trigPoly, hc]
@@ -407,7 +402,7 @@ theorem exists_average_tendsto {f : (ι → Circle) → ℂ} (hf : Integrable f 
   have hδ : δ ≠ 0 := (ENNReal.div_pos hε.ne' (by simp)).ne'
   obtain ⟨q, hq⟩ := exists_trigPoly_eLpNorm_sub_le hp hp_top hfp hδ
   have hqint : Integrable (trigPoly q) (haarT ι) :=
-    (memLp_of_continuous (continuous_trigPoly q) 1).integrable le_rfl
+    (memLp_of_continuous_haarT (continuous_trigPoly q) 1).integrable le_rfl
   let r (N : ℕ) : (ι →₀ ℤ) →₀ ℂ :=
     Finsupp.onFinset (hfin N).toFinset (fun α ↦ (∫ ζ, mono α ζ ∂ν N) * q α)
       fun α hα ↦ (hfin N).mem_toFinset.2 (left_ne_zero_of_mul hα)
@@ -470,7 +465,7 @@ private theorem support_multiplier_subset (w : (ι →₀ ℤ) → ℂ) (c : (ι
 private theorem eLpNorm_two_trigPoly (c : (ι →₀ ℤ) →₀ ℂ) :
     eLpNorm (trigPoly c) 2 (haarT ι) =
       ENNReal.ofReal ((∑ α ∈ c.support, ‖c α‖ ^ 2) ^ (2 : ℝ)⁻¹) := by
-  rw [(memLp_of_continuous (continuous_trigPoly c) 2).eLpNorm_eq_integral_rpow_norm
+  rw [(memLp_of_continuous_haarT (continuous_trigPoly c) 2).eLpNorm_eq_integral_rpow_norm
     two_ne_zero ENNReal.ofNat_ne_top, ← integral_norm_sq_trigPoly]
   simp
 
@@ -526,7 +521,7 @@ private theorem exists_multiplier_limit {q : ℝ≥0∞} (hq : 1 ≤ q) {S : Set
       Tendsto (fun N ↦ eLpNorm (trigPoly (multiplier w (c N)) - g) q (haarT ι)) atTop (𝓝 0) := by
   have : Fact (1 ≤ q) := ⟨hq⟩
   have hF (N : ℕ) : MemLp (trigPoly (multiplier w (c N))) q (haarT ι) :=
-    memLp_of_continuous (continuous_trigPoly _) q
+    memLp_of_continuous_haarT (continuous_trigPoly _) q
   have hdiff (M N : ℕ) : eLpNorm (trigPoly (multiplier w (c M)) - trigPoly (multiplier w (c N)))
       q (haarT ι) ≤ K * (eLpNorm (f - trigPoly (c M)) q (haarT ι) +
         eLpNorm (f - trigPoly (c N)) q (haarT ι)) := by
@@ -654,7 +649,7 @@ private theorem multiplier_indicator (Λ : Set (ι →₀ ℤ)) (c : (ι →₀ 
 polynomial. -/
 private theorem ae_eq_trigPoly_of_coeff_eq {g : (ι → Circle) → ℂ} (hg : Integrable g (haarT ι))
     {c : (ι →₀ ℤ) →₀ ℂ} (h : coeff g = coeff (trigPoly c)) : g =ᵐ[haarT ι] trigPoly c :=
-  ae_eq_of_coeff_eq hg ((memLp_of_continuous (continuous_trigPoly c) 1).integrable le_rfl) h
+  ae_eq_of_coeff_eq hg ((memLp_of_continuous_haarT (continuous_trigPoly c) 1).integrable le_rfl) h
 
 open Classical in
 /-- The coefficients of the restricted polynomial. -/
@@ -689,7 +684,7 @@ theorem isContractiveLp_iff_trigPoly (hp : 1 ≤ p) (Λ : Set (ι →₀ ℤ)) :
     IsContractiveLp p Λ ↔ ∀ c : (ι →₀ ℤ) →₀ ℂ,
       eLpNorm (trigPoly (c.filter (· ∈ Λ))) p (haarT ι) ≤ eLpNorm (trigPoly c) p (haarT ι) := by
   refine ⟨fun h c ↦ ?_, fun h f hf ↦ ?_⟩
-  · obtain ⟨g, hg, hcoeff, hle⟩ := h _ (memLp_of_continuous (continuous_trigPoly c) p)
+  · obtain ⟨g, hg, hcoeff, hle⟩ := h _ (memLp_of_continuous_haarT (continuous_trigPoly c) p)
     rwa [eLpNorm_congr_ae (ae_eq_trigPoly_of_coeff_eq (hg.integrable hp)
       (hcoeff.trans (coeff_trigPoly_filter Λ c).symm))] at hle
   · exact exists_indicator_of_trigPoly hp univ Λ (fun c _ ↦ h c) hf (by simp)
@@ -702,7 +697,7 @@ theorem isContractiveHp_iff_trigPoly (hp : 1 ≤ p) (Γ : Set (ι →₀ ℤ)) :
       eLpNorm (trigPoly (c.filter (· ∈ Γ))) p (haarT ι) ≤ eLpNorm (trigPoly c) p (haarT ι) := by
   refine ⟨fun h c hc ↦ ?_, fun h f hf ↦ ?_⟩
   · have hmem : MemHardy p (trigPoly c) :=
-      ⟨memLp_of_continuous (continuous_trigPoly c) p, fun α hα ↦ by
+      ⟨memLp_of_continuous_haarT (continuous_trigPoly c) p, fun α hα ↦ by
         rw [coeff_trigPoly]
         exact Finsupp.notMem_support_iff.1 fun h' ↦ hα (hc h')⟩
     obtain ⟨g, hg, hcoeff, hle⟩ := h _ hmem

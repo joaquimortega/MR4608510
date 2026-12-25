@@ -66,8 +66,7 @@ theorem coeff_lin_pow_mul_conj_pow [DecidableEq ι] (c : ι → ℂ) (m n : ℕ)
     rw [mono_sub, mono_sub, map_mul]
     ring
   have hint : ∀ (a : ℂ) (γ : ι →₀ ℤ), Integrable (fun z ↦ a * mono γ z) (haarT ι) :=
-    fun a γ ↦ (continuous_const.mul (continuous_mono γ)).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    fun a γ ↦ integrable_of_continuous_haarT (continuous_const.mul (continuous_mono γ))
   rw [coeff]
   simp_rw [hexp]
   rw [integral_finsetSum _ fun α _ ↦ integrable_finsetSum _ fun β _ ↦ hint _ _]
@@ -134,8 +133,7 @@ theorem integral_norm_lin_pow_le (c : ι → ℂ) (n : ℕ) :
 theorem integral_norm_lin_sq (c : ι → ℂ) : ∫ z, ‖lin c z‖ ^ 2 ∂haarT ι = norm2 c ^ 2 := by
   classical
   have hint : ∀ (a : ℂ) (γ : ι →₀ ℤ), Integrable (fun z ↦ a * mono γ z) (haarT ι) :=
-    fun a γ ↦ (continuous_const.mul (continuous_mono γ)).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    fun a γ ↦ integrable_of_continuous_haarT (continuous_const.mul (continuous_mono γ))
   have hexp : ∀ z : ι → Circle, ((‖lin c z‖ ^ 2 : ℝ) : ℂ) =
       ∑ i, ∑ j, (c i * conj (c j)) * mono (Finsupp.single i 1 - Finsupp.single j 1) z := by
     intro z
@@ -158,13 +156,6 @@ theorem integral_norm_lin_sq (c : ι → ℂ) : ∫ z, ‖lin c z‖ ^ 2 ∂haar
     exact fun h ↦ hj (Finsupp.single_left_injective one_ne_zero h).symm
   · simp
 
-
-private lemma linAt_eq_lin [DecidableEq ι] (c : ι → ℂ) (j : ι) (r : ℝ) (z : ι → Circle) :
-    linAt c j r z = lin (Function.update c j (r * c j)) z := by
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rcases eq_or_ne i j with rfl | h
-  · simp only [Function.update_self]; ring
-  · simp [Function.update_of_ne h]
 
 private lemma integral_norm_linAt_pow [DecidableEq ι] (c : ι → ℂ) (j : ι) (n : ℕ) {r : ℝ}
     (hr : 0 ≤ r) : ∫ z, ‖linAt c j r z‖ ^ (2 * n) ∂haarT ι =

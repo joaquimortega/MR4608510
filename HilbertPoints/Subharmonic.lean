@@ -24,13 +24,6 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {p : ℝ}
 
-/-- `haarC` is a Haar measure. -/
-private theorem isHaarMeasure_haarC' : haarC.IsHaarMeasure := by
-  unfold haarC
-  infer_instance
-
-attribute [local instance] isHaarMeasure_haarC'
-
 /-- The integral means of `|z + c|^q` are monotone in the radius. -/
 private theorem monotone_means {q R S : ℝ} (hq : 0 < q) (hR : 0 ≤ R) (hRS : R ≤ S) (c : ℂ) :
     ∫ z : Circle, ‖(R : ℂ) * z + c‖ ^ q ∂haarC ≤ ∫ z : Circle, ‖(S : ℂ) * z + c‖ ^ q ∂haarC := by
@@ -140,10 +133,8 @@ private theorem areaD_pos_of_isOpen {U : Set ℂ} (hU : IsOpen U) {w : ℂ} (hw 
 
 /-- Almost every point of the disc has norm smaller than one and is not a given point. -/
 private theorem ae_areaD (w₀ : ℂ) : ∀ᵐ w ∂areaD, ‖w‖ < 1 ∧ w ≠ w₀ := by
-  refine Measure.ae_smul_measure ?_ _
-  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (volume.ae_ne w₀)]
-    with w hw hne
-  exact ⟨by simpa using hw, hne⟩
+  filter_upwards [ae_norm_lt_one_areaD, ae_mul_add_ne_zero_areaD one_ne_zero (-w₀)] with w hw h
+  exact ⟨hw, fun e ↦ h (by rw [e, one_mul, add_neg_cancel])⟩
 
 /-- The strict mean value inequality for `|z + c|^q`, `q > 0`, on a circle centred at `0`. -/
 theorem norm_rpow_lt_integral_haarC {q R : ℝ} (hq : 0 < q) (hR : 0 < R) (c : ℂ) :

@@ -7,7 +7,7 @@ module
 
 public import HilbertPoints.LinearFormula
 import TauCeti.Analysis.SpecialFunctions.Beta.Trigonometric
-import TauCeti.MeasureTheory.Integral.Circle.Haar
+import AnalysisToolkit.CirclePolynomials.Basic
 
 /-!
 # The Fourier coefficients of `|φ|^{p-2} φ` for `φ(ζ) = ζ_1 + ⋯ + ζ_d`
@@ -23,34 +23,6 @@ public noncomputable section
 namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {p : ℝ}
-
-/-- The integral for the Haar measure of the circle is the circle average. -/
-theorem recursions_integral_haarC {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {h : ℂ → E} (hs : AEStronglyMeasurable (fun w : Circle ↦ h w) haarC) :
-    ∫ w : Circle, h w ∂haarC = Real.circleAverage h 0 1 := by
-  have hm : Measurable fun t : UnitAddCircle ↦ AddCircle.toCircle t :=
-    AddCircle.continuous_toCircle.measurable
-  set μ := Measure.map (fun t : UnitAddCircle ↦ AddCircle.toCircle t) AddCircle.haarAddCircle
-    with hμ
-  have : IsProbabilityMeasure μ :=
-    ⟨by rw [hμ, Measure.map_apply hm .univ, preimage_univ, measure_univ]⟩
-  have : μ.IsMulLeftInvariant := by
-    refine ⟨fun g ↦ ?_⟩
-    obtain ⟨s, rfl⟩ : ∃ s : UnitAddCircle, AddCircle.toCircle s = g := by
-      refine ⟨(AddCircle.homeomorphCircle one_ne_zero).symm g, ?_⟩
-      rw [← AddCircle.homeomorphCircle_apply one_ne_zero, Homeomorph.apply_symm_apply]
-    rw [hμ, Measure.map_map (measurable_const_mul _) hm]
-    have e : (fun x ↦ AddCircle.toCircle s * x) ∘ (fun t : UnitAddCircle ↦ AddCircle.toCircle t)
-        = (fun t : UnitAddCircle ↦ AddCircle.toCircle t) ∘ (fun t ↦ s + t) := by
-      funext t
-      simp [AddCircle.toCircle_add]
-    rw [e, ← Measure.map_map hm (measurable_const_add s), map_add_left_eq_self]
-  have hC : μ = haarC := by
-    rw [haarC, Measure.haarMeasure_unique μ ⊤, TopologicalSpace.PositiveCompacts.coe_top,
-      measure_univ, one_smul]
-  rw [← hC, hμ, integral_map hm.aemeasurable (by rw [← hμ, hC]; exact hs)]
-  simpa only [Complex.ofReal_one, one_mul, add_zero] using
-    AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) h 0 1
 
 /-- `∫₀^{π/2} cos^a = √π Γ((a+1)/2) / (2 Γ(a/2+1))` for `a > -1`. -/
 -- Copied from MR4198688, `SchwarzConverse/Binomial.lean` (`integral_cos_rpow`), with `a > -1`.
@@ -131,9 +103,8 @@ private lemma recursions_one_add_circleMap (θ : ℝ) :
 private theorem recursions_integral_norm_one_add_rpow {a : ℝ} (ha : -1 < a) :
     ∫ w : Circle, ‖1 + (w : ℂ)‖ ^ a ∂haarC =
       Real.Gamma (a + 1) / Real.Gamma (a / 2 + 1) ^ 2 := by
-  have hm : Measurable fun w : Circle ↦ ‖1 + (w : ℂ)‖ ^ a := by fun_prop
-  rw [recursions_integral_haarC (h := fun w : ℂ ↦ ‖1 + w‖ ^ a)
-    hm.aestronglyMeasurable, Real.circleAverage_def]
+  rw [AnalysisToolkit.integral_circle_eq_circleAverage haarC fun w : ℂ ↦ ‖1 + w‖ ^ a,
+    Real.circleAverage_def]
   have hn (θ : ℝ) : ‖1 + circleMap 0 1 θ‖ ^ a = 2 ^ a * |Real.cos (θ / 2)| ^ a := by
     have e := recursions_one_add_circleMap θ
     rw [e, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
@@ -158,23 +129,25 @@ private theorem recursions_integral_norm_one_add_rpow {a : ℝ} (ha : -1 < a) :
   linear_combination (2 * Real.Gamma ((a + 1) / 2) / Real.Gamma ((a + 2) / 2)) * hsq
 
 omit [Fintype ι] in
-/-- `∫ |z_i + z_j|^a dm = Γ(a + 1) / Γ(a/2 + 1)²` for `i ≠ j` and `a > -1`. -/
-theorem recursions_integral_norm_add_rpow [Finite ι] {a : ℝ} (ha : -1 < a) {i j : ι} (hij : i ≠ j) :
-    ∫ z, ‖(z i : ℂ) + z j‖ ^ a ∂haarT ι =
-      Real.Gamma (a + 1) / Real.Gamma (a / 2 + 1) ^ 2 := by
+/-- `z ↦ z_j / z_i`, `i ≠ j`, maps the Haar measure of the torus to that of the circle. -/
+private lemma measurePreserving_mul_inv_apply {ι : Type*} [Countable ι] {i j : ι} (hij : i ≠ j) :
+    MeasurePreserving (fun z : ι → Circle ↦ z j * (z i)⁻¹) (haarT ι) haarC := by
   classical
   let f : (ι → Circle) →* Circle :=
     Pi.evalMonoidHom (fun _ ↦ Circle) j * (Pi.evalMonoidHom (fun _ ↦ Circle) i)⁻¹
+  refine MonoidHom.measurePreserving (f := f) ?_ (fun w ↦ ⟨Pi.mulSingle j w, ?_⟩) (by simp)
+  · exact (continuous_apply j).mul (continuous_apply i).inv
+  · change (Pi.mulSingle j w : ι → Circle) j * ((Pi.mulSingle j w : ι → Circle) i)⁻¹ = w
+    rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hij, inv_one, mul_one]
+
+omit [Fintype ι] in
+/-- `∫ |z_i + z_j|^a dm = Γ(a + 1) / Γ(a/2 + 1)²` for `i ≠ j` and `a > -1`. -/
+theorem integral_norm_add_rpow [Finite ι] {a : ℝ} (ha : -1 < a) {i j : ι} (hij : i ≠ j) :
+    ∫ z, ‖(z i : ℂ) + z j‖ ^ a ∂haarT ι =
+      Real.Gamma (a + 1) / Real.Gamma (a / 2 + 1) ^ 2 := by
+  let f : (ι → Circle) → Circle := fun z ↦ z j * (z i)⁻¹
   have hf (z : ι → Circle) : f z = z j * (z i)⁻¹ := rfl
-  have : haarC.IsHaarMeasure := by unfold haarC; infer_instance
-  have hC : haarC univ = 1 := by
-    rw [haarC, ← TopologicalSpace.PositiveCompacts.coe_top]
-    exact Measure.haarMeasure_self
-  have hmp : MeasurePreserving f (haarT ι) haarC := by
-    refine MonoidHom.measurePreserving ?_ (fun w ↦ ⟨Pi.mulSingle j w, ?_⟩)
-      (by rw [measure_univ, hC])
-    · exact (continuous_apply j).mul (continuous_apply i).inv
-    · rw [hf, Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hij, inv_one, mul_one]
+  have hmp : MeasurePreserving f (haarT ι) haarC := measurePreserving_mul_inv_apply hij
   have hm : Measurable fun w : Circle ↦ ‖1 + (w : ℂ)‖ ^ a := by fun_prop
   rw [← recursions_integral_norm_one_add_rpow ha, ← hmp.map_eq,
     integral_map hmp.measurable.aemeasurable hm.aestronglyMeasurable]
@@ -267,7 +240,7 @@ theorem integral_norm_sum_two_rpow {a : ℝ} (ha : -1 < a) :
   have h (z : Fin 2 → Circle) : lin (1 : Fin 2 → ℂ) z = z 0 + z 1 := by
     simp [lin, linForm, Fin.sum_univ_two]
   simp only [h]
-  exact recursions_integral_norm_add_rpow ha (by decide)
+  exact integral_norm_add_rpow ha (by decide)
 
 /-- The formula (6.7), for `p = 2n + 2`: the coefficients are those of the row `2n + 1` of Pascal's
 triangle. -/
@@ -410,18 +383,10 @@ private lemma recursions_beta_rec {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
 private lemma recursions_coeff_eq_circle {p : ℝ} {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :
     coeff (dualFun p (lin 1)) α = ∫ w : Circle,
       ((‖1 + (w : ℂ)‖ ^ (p - 2) : ℝ) : ℂ) * (1 + w) * (w : ℂ) ^ (-α 1) ∂haarC := by
-  let f : (Fin 2 → Circle) →* Circle :=
-    Pi.evalMonoidHom (fun _ ↦ Circle) 1 * (Pi.evalMonoidHom (fun _ ↦ Circle) 0)⁻¹
+  let f : (Fin 2 → Circle) → Circle := fun z ↦ z 1 * (z 0)⁻¹
   have hf (z : Fin 2 → Circle) : f z = z 1 * (z 0)⁻¹ := rfl
-  have : haarC.IsHaarMeasure := by unfold haarC; infer_instance
-  have hC : haarC univ = 1 := by
-    rw [haarC, ← TopologicalSpace.PositiveCompacts.coe_top]
-    exact Measure.haarMeasure_self
-  have hmp : MeasurePreserving f (haarT (Fin 2)) haarC := by
-    refine MonoidHom.measurePreserving ?_ (fun w ↦ ⟨Pi.mulSingle 1 w, ?_⟩)
-      (by rw [measure_univ, hC])
-    · exact (continuous_apply 1).mul (continuous_apply 0).inv
-    · rw [hf, Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne (by decide), inv_one, mul_one]
+  have hmp : MeasurePreserving f (haarT (Fin 2)) haarC :=
+    measurePreserving_mul_inv_apply (by decide)
   have hm : Measurable fun w : Circle ↦
       ((‖1 + (w : ℂ)‖ ^ (p - 2) : ℝ) : ℂ) * (1 + w) * (w : ℂ) ^ (-α 1) := by fun_prop
   rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable hm.aestronglyMeasurable, coeff]
@@ -484,12 +449,9 @@ private lemma recursions_coeff_eq_beta {p : ℝ} (hp : 1 ≤ p) {α : Fin 2 →�
       (((2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, recursions_beta p (α 1) θ : ℝ) : ℂ) := by
   set k := α 1 with hk
   let g : ℂ → ℂ := fun w ↦ ((‖1 + w‖ ^ (p - 2) : ℝ) : ℂ) * (1 + w) * w ^ (-k)
-  have hm : Measurable fun w : Circle ↦ g w := by
-    unfold g
-    fun_prop
   rw [recursions_coeff_eq_circle hα, ← hk]
   change ∫ w : Circle, g w ∂haarC = _
-  rw [recursions_integral_haarC hm.aestronglyMeasurable, Real.circleAverage_def]
+  rw [AnalysisToolkit.integral_circle_eq_circleAverage haarC g, Real.circleAverage_def]
   have hper := (periodic_circleMap 0 1).comp g
   have hshift := hper.intervalIntegral_add_eq 0 (-Real.pi)
   rw [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift
@@ -526,10 +488,9 @@ private lemma recursions_coeff_eq_beta {p : ℝ} (hp : 1 ≤ p) {α : Fin 2 →�
 private lemma recursions_beta_one {p : ℝ} (hp : 1 ≤ p) :
     (2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, recursions_beta p 1 θ =
       Real.Gamma p / (Real.Gamma (p / 2 + (1 - 1 : ℤ)) * Real.Gamma (p / 2 + (1 : ℤ))) := by
-  have hm : Measurable fun w : Circle ↦ ‖1 + (w : ℂ)‖ ^ p := by fun_prop
   have h := recursions_integral_norm_one_add_rpow (a := p) (by linarith)
-  rw [recursions_integral_haarC (h := fun w : ℂ ↦ ‖1 + w‖ ^ p)
-    hm.aestronglyMeasurable, Real.circleAverage_def] at h
+  rw [AnalysisToolkit.integral_circle_eq_circleAverage haarC fun w : ℂ ↦ ‖1 + w‖ ^ p,
+    Real.circleAverage_def] at h
   have hper := (periodic_circleMap 0 1).comp fun w : ℂ ↦ ‖1 + w‖ ^ p
   have hshift := hper.intervalIntegral_add_eq 0 (-Real.pi)
   rw [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift

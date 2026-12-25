@@ -23,28 +23,15 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {p : ℝ}
 
-private theorem continuous_lin_khinchin {κ : Type*} [Fintype κ] (c : κ → ℂ) :
-    Continuous (lin c) := by
-  unfold lin linForm
-  fun_prop
-
 /-- `𝒦_p(c)` depends only on the moduli of the coefficients. -/
 theorem khinchin_congr (p : ℝ) {c c' : ι → ℂ} (h : ∀ i, ‖c i‖ = ‖c' i‖) :
     khinchin p c = khinchin p c' := by
-  set u : ι → Circle := fun i ↦ if h0 : c i = 0 then 1 else ⟨c' i / c i, by
-    simp [Submonoid.unitSphere, ← h i, norm_ne_zero_iff.2 h0]⟩ with hu
-  have hcu : ∀ i, c i * (u i : ℂ) = c' i := by
-    intro i
-    by_cases h0 : c i = 0
-    · have : c' i = 0 := by simpa [h0, eq_comm] using h i
-      simp [h0, this]
-    · have : (u i : ℂ) = c' i / c i := by simp [hu, h0]
-      rw [this, mul_div_cancel₀ _ h0]
+  choose u hcu using fun i ↦ exists_eq_mul_circle_of_norm_eq (h i)
   have hlin : lin c' = lin c ∘ (u * ·) := by
     funext z
-    simp only [Function.comp, lin, linForm, Pi.mul_apply, Circle.coe_mul, ← mul_assoc, hcu]
+    simp only [Function.comp, lin, linForm, Pi.mul_apply, Circle.coe_mul, ← mul_assoc, ← hcu]
   rw [khinchin, khinchin, hlin, eLpNorm_comp_measurePreserving
-    (continuous_lin_khinchin c).aestronglyMeasurable (measurePreserving_mul_left (haarT ι) u)]
+    (continuous_lin c).aestronglyMeasurable (measurePreserving_mul_left (haarT ι) u)]
 
 /-- Variables with coefficient `0` can be removed, and the others can be permuted. -/
 theorem khinchin_comp_injective (p : ℝ) {κ : Type*} [Fintype κ] {e : κ → ι}
@@ -63,7 +50,7 @@ theorem khinchin_comp_injective (p : ℝ) {κ : Type*} [Fintype κ] {e : κ → 
     exact (Fintype.sum_of_injective e he (fun k ↦ c (e k) * (z (e k) : ℂ))
       (fun i ↦ c i * (z i : ℂ)) (fun i hi ↦ by simp [h i hi]) fun _ ↦ rfl).symm
   rw [khinchin, khinchin, hlin, eLpNorm_comp_measurePreserving
-    (continuous_lin_khinchin (c ∘ e)).aestronglyMeasurable hR]
+    (continuous_lin (c ∘ e)).aestronglyMeasurable hR]
 
 /-- The norm does not change if variables with coefficient `0` are added. -/
 theorem khinchin_snoc_zero (p : ℝ) {d : ℕ} (c : Fin d → ℂ) :
@@ -108,62 +95,10 @@ theorem hasDerivAt_khinchin_sqrt [DecidableEq ι] (hp : 1 ≤ p) {s : ι → ℝ
   rw [hLv, Complex.re_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hsj : √(s j t) ≠ 0 := (Real.sqrt_pos.2 (h0 j)).ne'
-  have e : rieszCoeff p (fun j ↦ (√(s j t) : ℂ)) j =
-      ((p / 2 * √(s j t) * radialMean (p - 2) (fun j ↦ (√(s j t) : ℂ)) j : ℝ) : ℂ) := by
-    rw [rieszCoeff_eq hp]
-    push_cast
-    ring
+  have e := rieszCoeff_of_eq_ofReal hp (c := fun j ↦ (√(s j t) : ℂ)) (j := j) rfl
   rw [e, Complex.conj_ofReal, ← Complex.ofReal_mul, Complex.ofReal_re]
   field_simp
   ring
-
-/-- The integrals of Theorem 1.2 for two equal coefficients are equal. -/
-private theorem radialMean_eq_of_coeff_eq [DecidableEq ι] (q : ℝ) {c : ι → ℂ} {j k : ι}
-    (h : c j = c k) : radialMean q c j = radialMean q c k := by
-  let σ := Equiv.swap j k
-  let R : (ι → Circle) →* (ι → Circle) :=
-    { toFun := fun z i ↦ z (σ i)
-      map_one' := rfl
-      map_mul' := fun _ _ ↦ rfl }
-  have hsurj : Function.Surjective R := fun w ↦
-    ⟨fun i ↦ w (σ i), funext fun i ↦ by simp [R, σ]⟩
-  have hR : MeasurePreserving R (haarT ι) (haarT ι) :=
-    R.measurePreserving (continuous_pi fun i ↦ continuous_apply (σ i)) hsurj rfl
-  have hc : ∀ i, c (σ i) = c i := fun i ↦ by
-    rcases eq_or_ne i j with rfl | hij
-    · simp [σ, h]
-    rcases eq_or_ne i k with rfl | hik
-    · simp [σ, h]
-    · simp [σ, Equiv.swap_apply_of_ne_of_ne hij hik]
-  have hlin : ∀ (r : ℝ) z, linAt c k r (R z) = linAt c j r z := by
-    intro r z
-    refine Fintype.sum_equiv σ _ _ fun i ↦ ?_
-    rw [hc]
-    congr 1
-    rcases eq_or_ne i k with rfl | hik
-    · have h1 : σ i = j := Equiv.swap_apply_right _ _
-      simp [h1, R]
-    · have h1 : σ i ≠ j := fun hi ↦ hik (by
-        have := congrArg σ hi
-        simpa [σ] using this)
-      rw [Function.update_of_ne hik, Function.update_of_ne h1]
-      rfl
-  have hm : ∀ r : ℝ, Measurable fun z : ι → Circle ↦ ‖linAt c k r z‖ ^ q := by
-    intro r
-    have hcont : Continuous fun z : ι → Circle ↦ linAt c k r z := by
-      refine continuous_finsetSum _ fun i _ ↦ continuous_const.mul ?_
-      rcases eq_or_ne i k with rfl | hik
-      · simp only [Function.update_self]
-        fun_prop
-      · simp only [Function.update_of_ne hik]
-        fun_prop
-    exact hcont.norm.measurable.pow_const q
-  unfold radialMean
-  refine intervalIntegral.integral_congr fun r _ ↦ ?_
-  congr 1
-  simp_rw [← hlin r]
-  conv_rhs => rw [← hR.map_eq]
-  exact (integral_map hR.measurable.aemeasurable (hm r).aestronglyMeasurable).symm
 
 /-- The inductive step of Lemma 5.1. -/
 private theorem khinchin_lt_succ (hp : 2 < p) {d : ℕ} (hd : 1 ≤ d) :
@@ -222,7 +157,7 @@ private theorem khinchin_lt_succ (hp : 2 < p) {d : ℕ} (hd : 1 ≤ d) :
     rw [h.deriv]
     set I := radialMean (p - 2) (c t)
     have hI1 : ∀ j : Fin d, I j.castSucc = I (⟨0, hd⟩ : Fin d).castSucc := fun j ↦
-      radialMean_eq_of_coeff_eq _ (by simp only [hc, hcast])
+      radialMean_eq_of_norm_eq (by simp only [hc, hcast])
     have hlt : I (⟨0, hd⟩ : Fin d).castSucc < I (Fin.last d) := by
       refine radialMean_lt hp ?_ ?_
       · simp only [hc, hlast, ne_eq, Complex.ofReal_eq_zero]

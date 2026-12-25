@@ -23,16 +23,6 @@ namespace HilbertPoints
 
 variable {p : ℝ}
 
-private theorem isHaarMeasure_haarC : haarC.IsHaarMeasure := by
-  unfold haarC
-  infer_instance
-
-private theorem isProbabilityMeasure_haarC : IsProbabilityMeasure haarC := ⟨by
-  rw [haarC, ← TopologicalSpace.PositiveCompacts.coe_top]
-  exact Measure.haarMeasure_self⟩
-
-attribute [local instance] isHaarMeasure_haarC isProbabilityMeasure_haarC
-
 /-- The mean of `|Re (u w)|^p` over `u ∈ 𝕋` is `κ_p |w|^p`. -/
 private theorem integral_abs_re_mul_rpow (hp : 0 < p) (w : ℂ) :
     ∫ u : Circle, |((u : ℂ) * w).re| ^ p ∂haarC =
@@ -311,16 +301,12 @@ private theorem integral_sqrt_two_mul_re_sq :
 private def reSum (d : ℕ) (z : Fin d → Circle) : ℝ :=
   √2 * (lin (fun _ : Fin d ↦ ((√d)⁻¹ : ℂ)) z).re
 
-private theorem continuous_lin_const {ι : Type*} [Fintype ι] (c : ι → ℂ) : Continuous (lin c) := by
-  unfold lin linForm
-  fun_prop
-
 private theorem continuous_reSum (d : ℕ) : Continuous (reSum d) :=
-  continuous_const.mul (Complex.continuous_re.comp (continuous_lin_const _))
+  continuous_const.mul (Complex.continuous_re.comp (continuous_lin _))
 
 private theorem integrable_comp_reSum (d : ℕ) {g : ℝ → ℝ} (hg : Continuous g) :
     Integrable (fun z ↦ g (reSum d z)) (haarT (Fin d)) :=
-  (hg.comp (continuous_reSum d)).integrable_of_hasCompactSupport (.of_compactSpace _)
+  integrable_of_continuous_haarT (hg.comp (continuous_reSum d))
 
 /-- The moments of even order of the normalized real parts are bounded. -/
 private theorem integral_reSum_pow_le (d m : ℕ) :
@@ -341,8 +327,7 @@ private theorem integral_reSum_pow_le (d m : ℕ) :
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) (Complex.abs_re_le_norm _) 2
   have h3 : Integrable (fun z ↦ 2 ^ m * ‖lin c z‖ ^ (2 * m)) (haarT (Fin d)) :=
-    (continuous_const.mul ((continuous_lin_const c).norm.pow _)).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
+    integrable_of_continuous_haarT (continuous_const.mul ((continuous_lin c).norm.pow _))
   calc ∫ z, reSum d z ^ (2 * m) ∂haarT (Fin d)
       ≤ ∫ z, 2 ^ m * ‖lin c z‖ ^ (2 * m) ∂haarT (Fin d) :=
         MeasureTheory.integral_mono (integrable_comp_reSum d (continuous_pow _)) h3 h2
@@ -451,8 +436,7 @@ theorem tendsto_integral_norm_rpow (hp : 0 < p) :
     intro d
     set c : Fin d → ℂ := fun _ ↦ ((√d)⁻¹ : ℂ)
     have hint : Integrable (fun z ↦ ‖lin c z‖ ^ p) (haarT (Fin d)) :=
-      ((continuous_lin_const c).norm.rpow_const fun _ ↦
-        Or.inr hp.le).integrable_of_hasCompactSupport (.of_compactSpace _)
+      integrable_of_continuous_haarT ((continuous_lin c).norm.rpow_const fun _ ↦ Or.inr hp.le)
     have hrot : ∀ u : Circle, (haarT (Fin d)).map (fun z ↦ (u : ℂ) * lin c z) =
         (haarT (Fin d)).map (lin c) := by
       intro u
@@ -460,9 +444,9 @@ theorem tendsto_integral_norm_rpow (hp : 0 < p) :
         funext z
         simp only [Function.comp, lin, linForm, Pi.mul_apply, Circle.coe_mul, Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      rw [h, ← Measure.map_map (continuous_lin_const c).measurable (by fun_prop),
+      rw [h, ← Measure.map_map (continuous_lin c).measurable (by fun_prop),
         map_mul_left_eq_self]
-    have h := integral_abs_re_rpow hp (continuous_lin_const c).aemeasurable hint hrot
+    have h := integral_abs_re_rpow hp (continuous_lin c).aemeasurable hint hrot
     have hs : ∀ z, |√2 * (lin c z).re| ^ p = 2 ^ (p / 2) * |(lin c z).re| ^ p := fun z ↦ by
       rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
         Real.mul_rpow (Real.sqrt_nonneg _) (abs_nonneg _), Real.sqrt_eq_rpow,

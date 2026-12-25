@@ -24,25 +24,6 @@ variable {ι : Type*} [Fintype ι] {p : ℝ}
 
 /-! ### Lemmas on `norm2` and on the Hilbert points, also used for the dynamics -/
 
-/-- `norm2` is the norm of the Euclidean space. -/
-theorem norm2_eq_norm (c : ι → ℂ) : norm2 c = ‖WithLp.toLp 2 c‖ := by
-  rw [EuclideanSpace.norm_eq]
-  rfl
-
-/-- `norm2 c > 0` for `c ≠ 0`. -/
-theorem norm2_pos {c : ι → ℂ} (hc : c ≠ 0) : 0 < norm2 c := by
-  rw [norm2_eq_norm, norm_pos_iff]
-  simpa using hc
-
-/-- `norm2` is homogeneous. -/
-theorem norm2_const_mul (a : ℂ) (c : ι → ℂ) : norm2 (fun j ↦ a * c j) = ‖a‖ * norm2 c := by
-  rw [norm2_eq_norm, norm2_eq_norm, ← norm_smul]
-  rfl
-
-/-- `norm2 c ^ 2 = ∑ |c_j|²`. -/
-theorem sq_norm2 (c : ι → ℂ) : norm2 c ^ 2 = ∑ j, ‖c j‖ ^ 2 :=
-  Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-
 /-- For `c ≠ 0`, `∑ c_j z_j` is a Hilbert point in `H^p(𝕋^d)`, `1 ≤ p < ∞`, if and only if the
 coefficients of `P(|φ|^{p-2} φ)` are a positive multiple of `c`. -/
 theorem isHilbertPoint_lin_iff_rieszCoeff (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
@@ -105,25 +86,10 @@ private lemma continuous_linCLM : Continuous (linCLM : (ι → Circle) → (ι �
       ((ContinuousLinearMap.mul ℝ ℂ).continuous.comp
         (continuous_subtypeVal.comp (continuous_apply j))))
 
-private lemma continuous_lin (x : ι → ℂ) : Continuous (lin x) :=
-  continuous_finsetSum _ fun j _ ↦
-    continuous_const.mul (continuous_subtypeVal.comp (continuous_apply j))
-
-private lemma norm_lin_le (x : ι → ℂ) (z : ι → Circle) : ‖lin x z‖ ≤ Fintype.card ι * ‖x‖ := by
-  refine (norm_sum_le _ _).trans ?_
-  rw [← nsmul_eq_mul, ← Finset.card_univ]
-  refine Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ ?_
-  rw [norm_mul, Circle.norm_coe, mul_one]
-  exact norm_le_pi_norm x j
-
-private lemma abs_rpow_sub_rpow_le (hp : 1 ≤ p) {M a b : ℝ} (ha : a ∈ Icc 0 M)
-    (hb : b ∈ Icc 0 M) : |a ^ p - b ^ p| ≤ p * M ^ (p - 1) * |a - b| := by
-  have hp0 : 0 ≤ p := zero_le_one.trans hp
-  refine (convex_Icc 0 M).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun t ↦ t ^ p) (f' := fun t ↦ p * t ^ (p - 1))
-    (fun t _ ↦ (Real.hasDerivAt_rpow_const (Or.inr hp)).hasDerivWithinAt) (fun t ht ↦ ?_) hb ha
-  rw [Real.norm_of_nonneg (mul_nonneg hp0 (Real.rpow_nonneg ht.1 _))]
-  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow ht.1 ht.2 (by linarith)) hp0
+/-- `|∑ x_j z_j| ≤ d ‖x‖` for the maximum norm of the coefficients. -/
+private lemma norm_lin_le_card_mul (x : ι → ℂ) (z : ι → Circle) :
+    ‖lin x z‖ ≤ Fintype.card ι * ‖x‖ :=
+  (norm_lin_le x z).trans ((Pi.sum_norm_apply_le_norm x).trans_eq (nsmul_eq_mul _ _))
 
 /-- The derivative of `x ↦ |∑ x_j z_j|^p` at a point where the sum does not vanish. -/
 private lemma hasFDerivAt_norm_lin_rpow (p : ℝ) {c : ι → ℂ} {z : ι → Circle}
@@ -150,16 +116,13 @@ private lemma hasFDerivAt_norm_lin_rpow (p : ℝ) {c : ι → ℂ} {z : ι → C
 
 private lemma integrable_lin_mul_conj_dualFun (hp : 1 ≤ p) (c v : ι → ℂ) :
     Integrable (fun z ↦ lin v z * conj (dualFun p (lin c) z)) (haarT ι) := by
-  have : IsFiniteMeasure (haarT ι) := by unfold haarT; infer_instance
-  have hm : Measurable (dualFun p (lin c)) := by
-    have := (continuous_lin c).measurable
-    unfold dualFun
-    fun_prop
+  have hm := measurable_dualFun_lin p c
   refine Integrable.of_bound ((continuous_lin v).aestronglyMeasurable.mul
     (Complex.continuous_conj.comp_aestronglyMeasurable hm.aestronglyMeasurable))
     (Fintype.card ι * ‖v‖ * (∑ j, ‖c j‖) ^ (p - 1)) (.of_forall fun z ↦ ?_)
   rw [norm_mul, RCLike.norm_conj]
-  exact mul_le_mul (norm_lin_le v z) (norm_dualFun_lin_le hp c z) (norm_nonneg _) (by positivity)
+  exact mul_le_mul (norm_lin_le_card_mul v z) (norm_dualFun_lin_le hp c z) (norm_nonneg _)
+    (by positivity)
 
 /-- `⟨∑ v_j z_j, |φ|^{p-2} φ⟩ = ∑ v_j conj(r_j)`, `φ(z) = ∑ c_j z_j`. -/
 private lemma integral_lin_mul_conj_dualFun (hp : 1 ≤ p) (c v : ι → ℂ) :
@@ -184,7 +147,6 @@ private lemma integral_lin_mul_conj_dualFun (hp : 1 ≤ p) (c v : ι → ℂ) :
 theorem exists_hasFDerivAt_khinchin_rpow (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
     ∃ L : (ι → ℂ) →L[ℝ] ℝ, HasFDerivAt (fun x ↦ khinchin p x ^ p) L c ∧
       ∀ v, L v = p * (∑ j, conj (rieszCoeff p c j) * v j).re := by
-  have : IsFiniteMeasure (haarT ι) := by unfold haarT; infer_instance
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   set F' : (ι → Circle) → (ι → ℂ) →L[ℝ] ℝ := fun z ↦
     (p * ‖lin c z‖ ^ (p - 2)) • (innerSL ℝ (lin c z)).comp (linCLM z) with hF'
@@ -203,7 +165,7 @@ theorem exists_hasFDerivAt_khinchin_rpow (hp : 1 ≤ p) {c : ι → ℂ} (hc : c
       (Metric.ball c 1) := fun z ↦ by
     refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
     have hmem : ∀ w ∈ Metric.ball c 1, ‖lin w z‖ ∈ Icc 0 M := fun w hw ↦ by
-      refine ⟨norm_nonneg _, (norm_lin_le w z).trans ?_⟩
+      refine ⟨norm_nonneg _, (norm_lin_le_card_mul w z).trans ?_⟩
       refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
       have := norm_le_norm_add_norm_sub' w c
       rw [mem_ball_iff_norm] at hw
@@ -214,11 +176,11 @@ theorem exists_hasFDerivAt_khinchin_rpow (hp : 1 ≤ p) {c : ι → ℂ} (hc : c
     refine (abs_rpow_sub_rpow_le hp (hmem x hx) (hmem y hy)).trans
       (mul_le_mul_of_nonneg_left ((abs_norm_sub_norm_le _ _).trans ?_) h0)
     rw [← linCLM_apply, ← linCLM_apply, ← map_sub, linCLM_apply]
-    exact norm_lin_le _ _
+    exact norm_lin_le_card_mul _ _
   obtain ⟨hint, hder⟩ := hasFDerivAt_integral_of_dominated_loc_of_lip (μ := haarT ι)
     (F := fun x z ↦ ‖lin x z‖ ^ p) (F' := F') (x₀ := c) (Metric.ball_mem_nhds c one_pos)
     (.of_forall fun x ↦ (hcont x).aestronglyMeasurable)
-    ((hcont c).integrable_of_hasCompactSupport (.of_compactSpace _)) hF'm
+    (integrable_of_continuous_haarT (hcont c)) hF'm
     (.of_forall hlip) (integrable_const _)
     (by
       filter_upwards [ae_lin_ne_zero hc] with z hz

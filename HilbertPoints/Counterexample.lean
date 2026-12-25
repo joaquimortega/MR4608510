@@ -7,6 +7,7 @@ module
 
 public import HilbertPoints.LinearHilbert
 public import HilbertPoints.Recursions
+import AnalysisToolkit.CirclePolynomials.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.PosLog
 
 /-!
@@ -30,32 +31,6 @@ namespace HilbertPoints
 
 /-! ### The disc and the circle -/
 
-private lemma ae_norm_lt_one : ∀ᵐ w ∂areaD, ‖w‖ < 1 := by
-  refine Measure.ae_smul_measure ?_ _
-  filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
-  simpa using hw
-
-private lemma ae_add_ne_zero {a : ℂ} (ha : a ≠ 0) (c : ℂ) : ∀ᵐ w ∂areaD, a * w + c ≠ 0 := by
-  have h0 : areaD {-c / a} = 0 := by
-    rw [areaD, smul_apply, smul_eq_mul]
-    simp
-  filter_upwards [compl_mem_ae_iff.2 h0] with w hw h
-  refine hw ?_
-  rw [mem_singleton_iff, eq_div_iff ha]
-  linear_combination h
-
-/-- The disc is invariant under rotations. -/
-private lemma integral_areaD_rotation (u : Circle) (f : ℂ → ℝ) :
-    ∫ w, f (u * w) ∂areaD = ∫ w, f w ∂areaD := by
-  have h := (rotation u).measurePreserving.restrict_preimage
-    (measurableSet_ball (x := (0 : ℂ)) (ε := 1))
-  have e : rotation u ⁻¹' Metric.ball 0 1 = Metric.ball 0 1 := by
-    rw [LinearIsometryEquiv.preimage_ball, map_zero]
-  rw [e] at h
-  simp only [areaD, integral_smul_measure]
-  congr 1
-  exact h.integral_comp (rotation u).toHomeomorph.measurableEmbedding f
-
 /-- Jensen's formula on the circle. -/
 private lemma integral_log_norm_coe_mul_add (v : Circle) (e : ℂ) :
     ∫ u : Circle, Real.log ‖(v : ℂ) * u + e‖ ∂haarC = Real.posLog ‖e‖ := by
@@ -65,25 +40,10 @@ private lemma integral_log_norm_coe_mul_add (v : Circle) (e : ℂ) :
       field_simp
     rw [this, norm_mul, Circle.norm_coe, one_mul]
   simp only [h]
-  have hm : Measurable fun u : Circle ↦ Real.log ‖(u : ℂ) + e / v‖ := by fun_prop
-  rw [recursions_integral_haarC (h := fun u : ℂ ↦ Real.log ‖u + e / v‖)
-    hm.aestronglyMeasurable, circleAverage_log_norm_add_const_eq_posLog, norm_div,
-    Circle.norm_coe, div_one]
+  rw [AnalysisToolkit.integral_circle_eq_circleAverage haarC fun u : ℂ ↦ Real.log ‖u + e / v‖,
+    circleAverage_log_norm_add_const_eq_posLog, norm_div, Circle.norm_coe, div_one]
 
 /-! ### Integrals on the product of the torus and the disc -/
-
-/-- `|a w + g(z)|^q` is integrable on `𝕋³ × 𝔻` for `q > -2`, `a ≠ 0`, `g` bounded. -/
-private lemma integrable_norm_add_rpow {q : ℝ} (hq : -2 < q) {a : ℂ} (ha : a ≠ 0)
-    {g : (Fin 3 → Circle) → ℂ} (hg : Measurable g) {R : ℝ} (hR : ∀ z, ‖g z‖ ≤ R) :
-    Integrable (fun x : (Fin 3 → Circle) × ℂ ↦ ‖a * x.2 + g x.1‖ ^ q)
-      ((haarT (Fin 3)).prod areaD) := by
-  obtain ⟨C, hC⟩ := exists_lintegral_areaD_le hq ha R
-  have hm : Measurable fun x : (Fin 3 → Circle) × ℂ ↦ ‖a * x.2 + g x.1‖ ^ q := by fun_prop
-  refine ⟨hm.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (Eventually.of_forall fun x ↦ by positivity),
-    lintegral_prod _ hm.ennreal_ofReal.aemeasurable]
-  refine lt_of_le_of_lt (lintegral_mono fun z ↦ hC (g z) (hR z)) ?_
-  simp
 
 /-- The coefficients `(1, 1, b)`. -/
 private abbrev cb (b : ℝ) : Fin 3 → ℂ := ![1, 1, (b : ℂ)]
@@ -105,21 +65,10 @@ private lemma measurable_rest (b : ℝ) (j : Fin 3) : Measurable (rest b j) := b
   unfold rest
   fun_prop
 
-private lemma norm_rest_le (b : ℝ) (j : Fin 3) (z : Fin 3 → Circle) :
-    ‖rest b j z‖ ≤ ∑ i, ‖cb b i‖ := by
-  refine (norm_sum_le _ _).trans ?_
-  simp only [norm_mul, Circle.norm_coe, mul_one]
-  exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ norm_nonneg _
-
-private lemma integrable_rest_rpow {q b : ℝ} (hq : -2 < q) {j : Fin 3} (hj : cb b j ≠ 0) :
-    Integrable (fun x : (Fin 3 → Circle) × ℂ ↦ ‖cb b j * x.2 + rest b j x.1‖ ^ q)
-      ((haarT (Fin 3)).prod areaD) :=
-  integrable_norm_add_rpow hq hj (measurable_rest b j) (norm_rest_le b j)
-
 private lemma radialMean_eq_prod {q b : ℝ} (hq : -2 < q) {j : Fin 3} (hj : cb b j ≠ 0) :
     radialMean q (cb b) j = ∫ x, ‖cb b j * x.2 + rest b j x.1‖ ^ q
       ∂(haarT (Fin 3)).prod areaD := by
-  rw [radialMean_eq_integral_areaD hq hj, integral_prod _ (integrable_rest_rpow hq hj)]
+  rw [radialMean_eq_integral_areaD hq hj, integral_prod _ (integrable_norm_add_rest hq hj)]
 
 private lemma cb_ne_zero (b : ℝ) : cb b ≠ 0 := fun h ↦ by
   simpa [cb] using congrFun h 0
@@ -160,7 +109,7 @@ private lemma rieszCoeff_cb_zero {p : ℝ} (hp : 1 ≤ p) :
     · rw [← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Real.rpow_natCast,
         ← Real.rpow_add (norm_pos_iff.2 h)]
       norm_num
-  rw [h01, recursions_integral_norm_add_rpow (by linarith) (by decide : (0 : Fin 3) ≠ 1)] at hsum
+  rw [h01, integral_norm_add_rpow (by linarith) (by decide : (0 : Fin 3) ≠ 1)] at hsum
   rw [show rieszCoeff p (cb 0) 0 = (rieszCoeff p (cb 0) 0 + rieszCoeff p (cb 0) 0) / 2 by ring,
     hsum]
   push_cast
@@ -175,10 +124,7 @@ private lemma radialMean_eq_re_rieszCoeff {p b : ℝ} (hp : 1 ≤ p) (j : Fin 3)
     (ht : cb b j = t) (ht0 : t ≠ 0) :
     radialMean (p - 2) (cb b) j = (rieszCoeff p (cb b) j).re / (p / 2 * t) := by
   have hp0 : p ≠ 0 := by linarith
-  have h : rieszCoeff p (cb b) j = ((p / 2 * t * radialMean (p - 2) (cb b) j : ℝ) : ℂ) := by
-    rw [rieszCoeff_eq hp, ht]
-    push_cast
-    ring
+  have h := rieszCoeff_of_eq_ofReal hp ht
   rw [h, Complex.ofReal_re, mul_div_cancel_left₀]
   exact mul_ne_zero (div_ne_zero hp0 two_ne_zero) ht0
 
@@ -211,14 +157,14 @@ private lemma integral_le_radialMean_two {p b : ℝ} (hp : 1 < p) (hp2 : p < 2) 
       radialMean (p - 2) (cb b) 2 := by
   have hq : -2 < p - 2 := by linarith
   have hj := cb_two_ne_zero hb
-  have hi := integrable_rest_rpow hq hj
+  have hi := integrable_norm_add_rest hq hj
   rw [radialMean_eq_prod hq hj, integral_prod _ hi]
   refine integral_mono_of_nonneg (Eventually.of_forall fun z ↦ by positivity)
     hi.integral_prod_left ?_
   filter_upwards [hi.prod_right_ae] with z hz
   have hle : ∀ᵐ w ∂areaD, (‖(z 0 : ℂ) + z 1‖ + b) ^ (p - 2) ≤
       ‖cb b 2 * w + rest b 2 z‖ ^ (p - 2) := by
-    filter_upwards [ae_norm_lt_one, ae_add_ne_zero hj (rest b 2 z)] with w hw h0
+    filter_upwards [ae_norm_lt_one_areaD, ae_mul_add_ne_zero_areaD hj (rest b 2 z)] with w hw h0
     refine Real.rpow_le_rpow_of_nonpos (norm_pos_iff.2 h0) ?_ (by linarith)
     have hc : cb b 2 = b := by simp [cb]
     rw [rest_two, hc, add_comm ‖_‖]
@@ -234,7 +180,7 @@ private lemma tendsto_integral_add_rpow {p : ℝ} (hp : 1 < p) (hp2 : p < 2) :
       ∂haarT (Fin 3)) (𝓝[>] 0) (𝓝 (Real.Gamma (p - 1) / Real.Gamma (p / 2) ^ 2)) := by
   have e : Real.Gamma (p - 1) / Real.Gamma (p / 2) ^ 2 =
       ∫ z : Fin 3 → Circle, ‖(z 0 : ℂ) + z 1‖ ^ (p - 2) ∂haarT (Fin 3) := by
-    rw [recursions_integral_norm_add_rpow (by linarith) (by decide : (0 : Fin 3) ≠ 1),
+    rw [integral_norm_add_rpow (by linarith) (by decide : (0 : Fin 3) ≠ 1),
       show p - 2 + 1 = p - 1 by ring, show (p - 2) / 2 + 1 = p / 2 by ring]
   have hpos : 0 < Real.Gamma (p - 1) / Real.Gamma (p / 2) ^ 2 := by
     have := Real.Gamma_pos_of_pos (by linarith : 0 < p - 1)
@@ -303,7 +249,7 @@ private lemma integrable_posLog_norm {f : ℂ → ℂ} (hf : Continuous f) {R : 
     Integrable (fun w ↦ Real.posLog ‖f w‖) areaD := by
   refine Integrable.of_bound (continuous_posLog_norm hf).aestronglyMeasurable
     (Real.posLog R) ?_
-  filter_upwards [ae_norm_lt_one] with w hw
+  filter_upwards [ae_norm_lt_one_areaD] with w hw
   rw [Real.norm_of_nonneg Real.posLog_nonneg]
   exact Real.posLog_le_posLog ((neg_one_lt_zero.le).trans (norm_nonneg _)) (hR w hw)
 
@@ -325,7 +271,7 @@ theorem integral_posLog_lt {b : ℝ} (hb : b ∈ Ioo (0 : ℝ) 1) :
   rw [← sub_pos, ← integral_sub hig hif]
   have h0 : 0 ≤ᵐ[areaD] fun w : ℂ ↦
       Real.posLog ‖1 + b * w‖ - Real.posLog ‖w + b‖ := by
-    filter_upwards [ae_norm_lt_one] with w hw
+    filter_upwards [ae_norm_lt_one_areaD] with w hw
     exact sub_nonneg.2 (Real.posLog_le_posLog ((neg_one_lt_zero.le).trans (norm_nonneg _))
       (norm_add_le_norm_one_add hb hw))
   rw [integral_pos_iff_support_of_nonneg_ae h0 (hig.sub hif)]
@@ -413,15 +359,15 @@ private lemma ae_prod_norm_pos {b : ℝ} {j : Fin 3} (hj : cb b j ≠ 0) :
     (measurable_snd.const_mul _).add ((measurable_rest b j).comp measurable_fst)
   simp only [norm_pos_iff]
   rw [Measure.ae_prod_iff_ae_ae]
-  · exact Eventually.of_forall fun z ↦ ae_add_ne_zero hj (rest b j z)
+  · exact Eventually.of_forall fun z ↦ ae_mul_add_ne_zero_areaD hj (rest b j z)
   · exact (hm (measurableSet_singleton 0)).compl
 
 private lemma integrable_dominator {b : ℝ} {j : Fin 3} (hj : cb b j ≠ 0) :
     Integrable (fun x : (Fin 3 → Circle) × ℂ ↦
       4 * (‖cb b j * x.2 + rest b j x.1‖ ^ (-(1 / 2) : ℝ) + ‖cb b j * x.2 + rest b j x.1‖))
       ((haarT (Fin 3)).prod areaD) := by
-  refine ((integrable_rest_rpow (by norm_num) hj).add ?_).const_mul 4
-  have h := integrable_rest_rpow (q := 1) (b := b) (by norm_num) hj
+  refine ((integrable_norm_add_rest (by norm_num) hj).add ?_).const_mul 4
+  have h := integrable_norm_add_rest (q := 1) (c := cb b) (by norm_num) hj
   simpa only [Real.rpow_one] using h
 
 private lemma integrable_log_rest {b : ℝ} {j : Fin 3} (hj : cb b j ≠ 0) :
@@ -443,7 +389,7 @@ private lemma tendsto_radialMean_sub_one {b : ℝ} {j : Fin 3} (hj : cb b j ≠ 
         ∂(haarT (Fin 3)).prod areaD := by
     filter_upwards [hev] with p hp
     have hq : -2 < p - 2 := by linarith [hp.1]
-    rw [integral_div, integral_sub (integrable_rest_rpow hq hj) (integrable_const _),
+    rw [integral_div, integral_sub (integrable_norm_add_rest hq hj) (integrable_const _),
       radialMean_eq_prod hq hj]
     simp
   refine Tendsto.congr' e.symm ?_
@@ -464,31 +410,6 @@ private lemma tendsto_radialMean_sub_one {b : ℝ} {j : Fin 3} (hj : cb b j ≠ 
       (nhdsWithin_mono _ fun y hy ↦ ne_of_lt hy)).congr fun p ↦ ?_
     rw [slope_def_field, sub_self, Real.rpow_zero]
 
-/-- Averaging in the second variable: the torus measure is invariant. -/
-private lemma integral_eq_integral_mulSingle {F : (Fin 3 → Circle) → ℝ}
-    (hF : Integrable F (haarT (Fin 3))) :
-    ∫ z, F z ∂haarT (Fin 3) =
-      ∫ z, (∫ u, F (Pi.mulSingle 1 u * z) ∂haarC) ∂haarT (Fin 3) := by
-  have : haarC.IsHaarMeasure := by unfold haarC; infer_instance
-  have : IsProbabilityMeasure haarC := ⟨by
-    rw [haarC, ← TopologicalSpace.PositiveCompacts.coe_top]
-    exact Measure.haarMeasure_self⟩
-  let f : Circle × (Fin 3 → Circle) →* (Fin 3 → Circle) :=
-    (MonoidHom.mulSingle (fun _ : Fin 3 ↦ Circle) 1).coprod (MonoidHom.id _)
-  have hf (x : Circle × (Fin 3 → Circle)) : f x = Pi.mulSingle 1 x.1 * x.2 := rfl
-  have hmp : MeasurePreserving f (haarC.prod (haarT (Fin 3))) (haarT (Fin 3)) := by
-    refine MonoidHom.measurePreserving ?_ (fun z ↦ ⟨(1, z), by simp [hf]⟩) (by simp)
-    exact ((continuous_mulSingle (A := fun _ : Fin 3 ↦ Circle) 1).comp continuous_fst).mul
-      continuous_snd
-  have hi := hmp.integrable_comp_of_integrable hF
-  have h : ∫ x, F (f x) ∂haarC.prod (haarT (Fin 3)) = ∫ z, F z ∂haarT (Fin 3) := by
-    have hs : AEStronglyMeasurable F (Measure.map f (haarC.prod (haarT (Fin 3)))) := by
-      rw [hmp.map_eq]
-      exact hF.aestronglyMeasurable
-    rw [← integral_map hmp.measurable.aemeasurable hs, hmp.map_eq]
-  rw [← h, integral_prod_symm (fun x ↦ F (f x)) hi]
-  rfl
-
 /-- The integral of `log |a w + z₂ + d z_k|` over `𝕋³ × 𝔻`, by Jensen's formula. -/
 private lemma integral_log_eq_integral_posLog (a d : ℂ) {k : Fin 3} (hk : k ≠ 1)
     (hi : Integrable (fun x : (Fin 3 → Circle) × ℂ ↦
@@ -501,7 +422,7 @@ private lemma integral_log_eq_integral_posLog (a d : ℂ) {k : Fin 3} (hk : k �
     refine Integrable.of_bound (Real.continuous_posLog.measurable.comp
       hm.norm).aestronglyMeasurable (Real.posLog (‖a‖ + ‖d‖)) ?_
     have : ∀ᵐ x ∂(haarT (Fin 3)).prod areaD, ‖x.2‖ < 1 :=
-      Measure.quasiMeasurePreserving_snd.ae ae_norm_lt_one
+      Measure.quasiMeasurePreserving_snd.ae ae_norm_lt_one_areaD
     filter_upwards [this] with x hx
     rw [Real.norm_of_nonneg Real.posLog_nonneg]
     refine Real.posLog_le_posLog ((neg_one_lt_zero.le).trans (norm_nonneg _))
@@ -511,18 +432,19 @@ private lemma integral_log_eq_integral_posLog (a d : ℂ) {k : Fin 3} (hk : k �
   have hw : ∀ᵐ w ∂areaD, ∫ z, Real.log ‖a * w + ((z 1 : ℂ) + d * z k)‖ ∂haarT (Fin 3) =
       ∫ z, Real.posLog ‖a * w + d * z k‖ ∂haarT (Fin 3) := by
     filter_upwards [hi.prod_left_ae] with w hw
-    rw [integral_eq_integral_mulSingle hw]
+    rw [integral_eq_integral_integral_mulSingle hw 1]
     refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
     dsimp only
     rw [← integral_log_norm_coe_mul_add (z 1) (a * w + d * z k)]
     refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
     dsimp only
-    rw [Pi.mul_apply, Pi.mul_apply, Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hk, one_mul,
+    rw [Pi.mul_apply, Pi.mul_apply, Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hk, mul_one,
       Circle.coe_mul]
     ring_nf
   have hrot (z : Fin 3 → Circle) : ∫ w, Real.posLog ‖a * w + d * z k‖ ∂areaD =
       ∫ w, Real.posLog ‖a * w + d‖ ∂areaD := by
-    rw [← integral_areaD_rotation (z k)]
+    rw [← (measurePreserving_rotation_areaD (z k)).integral_comp
+      (measurableEmbedding_rotation (z k))]
     refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
     dsimp only
     rw [show a * ((z k : ℂ) * w) + d * z k = z k * (a * w + d) by ring, norm_mul,

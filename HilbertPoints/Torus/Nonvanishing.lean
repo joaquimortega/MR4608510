@@ -30,31 +30,6 @@ public noncomputable section
 
 namespace HilbertPoints
 
-/-- `AddCircle.toCircle` maps the normalized Haar measure to the normalized Haar measure. -/
-private theorem measurePreserving_toCircle :
-    MeasurePreserving (AddCircle.toCircle : UnitAddCircle → Circle) AddCircle.haarAddCircle
-      (Measure.haarMeasure ⊤) := by
-  have hc : Continuous (AddCircle.toCircle : UnitAddCircle → Circle) :=
-    AddCircle.continuous_toCircle
-  refine ⟨hc.measurable, ?_⟩
-  have : IsProbabilityMeasure (Measure.map (AddCircle.toCircle : UnitAddCircle → Circle)
-      AddCircle.haarAddCircle) :=
-    (Measure.isProbabilityMeasure_map_iff hc.aemeasurable).2 inferInstance
-  have : (Measure.map (AddCircle.toCircle : UnitAddCircle → Circle)
-      AddCircle.haarAddCircle).IsMulLeftInvariant := by
-    refine ⟨fun a ↦ ?_⟩
-    obtain ⟨b, hb⟩ := (AddCircle.homeomorphCircle (one_ne_zero' ℝ)).surjective a
-    rw [AddCircle.homeomorphCircle_apply] at hb
-    rw [Measure.map_map (measurable_const_mul a) hc.measurable]
-    have h : (a * ·) ∘ (AddCircle.toCircle : UnitAddCircle → Circle) =
-        AddCircle.toCircle ∘ (b + ·) := by
-      funext x
-      simp [← hb, AddCircle.toCircle_add]
-    rw [h, ← Measure.map_map hc.measurable (measurable_const_add b), map_add_left_eq_self]
-  rw [Measure.haarMeasure_unique (Measure.map _ _)
-    (⊤ : TopologicalSpace.PositiveCompacts Circle), TopologicalSpace.PositiveCompacts.coe_top,
-    measure_univ, one_smul]
-
 /-- An integrable function on the circle without Fourier coefficients of negative index is zero
 almost everywhere or different from zero almost everywhere. -/
 theorem ae_eq_zero_or_ae_ne_zero_circle {u : Circle → ℂ}
@@ -64,7 +39,8 @@ theorem ae_eq_zero_or_ae_ne_zero_circle {u : Circle → ℂ}
   have hT : MeasurableEmbedding (AddCircle.toCircle : UnitAddCircle → Circle) := by
     have h := (AddCircle.homeomorphCircle (one_ne_zero' ℝ)).measurableEmbedding
     rwa [funext (AddCircle.homeomorphCircle_apply (one_ne_zero' ℝ))] at h
-  have hm := measurePreserving_toCircle
+  have hm : MeasurePreserving (AddCircle.toCircle : UnitAddCircle → Circle)
+      AddCircle.haarAddCircle (Measure.haarMeasure ⊤) := measurePreserving_toCircle 1
   have hae : ∀ P : Circle → Prop, (∀ᵐ w ∂Measure.haarMeasure ⊤, P w) ↔
       ∀ᵐ t ∂AddCircle.haarAddCircle, P (AddCircle.toCircle (t : UnitAddCircle)) := fun P ↦ by
     rw [← hm.map_eq, hT.ae_map_iff]
@@ -89,32 +65,14 @@ section Torus
 
 variable {ι : Type*} [Countable ι] [DecidableEq ι]
 
-/-- `(z, w) ↦ z δ_i(w)` maps `m ⊗ m₁` to `m`. -/
-private theorem measurePreserving_rotate (i : ι) :
-    MeasurePreserving (fun p : (ι → Circle) × Circle ↦ p.1 * Pi.mulSingle i p.2)
-      ((haarT ι).prod (Measure.haarMeasure ⊤)) (haarT ι) := by
-  have h1 : MeasurePreserving (fun p : Circle × (ι → Circle) ↦ (p.1, p.2 * Pi.mulSingle i p.1))
-      ((Measure.haarMeasure ⊤).prod (haarT ι)) ((Measure.haarMeasure ⊤).prod (haarT ι)) :=
-    (MeasurePreserving.id _).skew_product (g := fun w z ↦ z * Pi.mulSingle i w)
-      (measurable_snd.mul ((continuous_mulSingle i).measurable.comp measurable_fst))
-      (.of_forall fun w ↦ map_mul_right_eq_self (haarT ι) _)
-  exact (measurePreserving_snd.comp h1).comp Measure.measurePreserving_swap
-
 /-- The Fourier coefficient of a rotated function. -/
 private theorem integral_rotate_mul_conj_mono (g : (ι → Circle) → ℂ) (β : ι →₀ ℤ) (i : ι)
     (w : Circle) : ∫ z, g (z * Pi.mulSingle i w) * conj (mono β z) ∂haarT ι =
       coeff g β * (w : ℂ) ^ β i := by
-  have h := integral_mul_right_eq_self (μ := haarT ι)
-    (fun z ↦ g z * conj (mono β z) * (w : ℂ) ^ β i) (Pi.mulSingle i w)
-  rw [integral_mul_const, integral_mul_const] at h
-  rw [coeff, ← h, ← integral_mul_const]
-  refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  have h1 : conj ((w : ℂ) ^ β i) * (w : ℂ) ^ β i = 1 := by
-    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_zpow, Circle.norm_coe]
-    simp
-  dsimp only
-  rw [mono_apply_mul, mono_mulSingle, map_mul]
-  linear_combination (-(g (z * Pi.mulSingle i w) * conj (mono β z))) * h1
+  have h := coeff_translate (Pi.mulSingle i w) g β
+  rw [mono_mulSingle, mul_comm] at h
+  simp only [fun z : ι → Circle ↦ mul_comm (Pi.mulSingle i w) z] at h
+  exact h
 
 /-- For a function of `H^1` and almost every `z`, the function `w ↦ g (z δ_i(w))` on the circle
 is zero almost everywhere or different from zero almost everywhere. -/
@@ -125,7 +83,7 @@ private theorem ae_rotate_eq_zero_or_ne_zero {g : (ι → Circle) → ℂ} (hg :
   have hgi : Integrable g (haarT ι) := hg.memLp.integrable le_rfl
   have hF : Integrable (fun p : (ι → Circle) × Circle ↦ g (p.1 * Pi.mulSingle i p.2))
       ((haarT ι).prod (Measure.haarMeasure ⊤)) :=
-    (measurePreserving_rotate i).integrable_comp_of_integrable hgi
+    (measurePreserving_mul_mulSingle i).integrable_comp_of_integrable hgi
   have hFn : ∀ n : ℕ, Integrable (fun p : (ι → Circle) × Circle ↦
       g (p.1 * Pi.mulSingle i p.2) * (p.2 : ℂ) ^ (n + 1))
       ((haarT ι).prod (Measure.haarMeasure ⊤)) := fun n ↦
@@ -179,7 +137,8 @@ private theorem ae_eq_zero_or_ae_ne_zero_of_measurable {g : (ι → Circle) → 
     intro β hβ
     obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hβ
     rw [Finsupp.zero_apply] at hi
-    have hmp := measurePreserving_rotate (ι := ι) i
+    have hmp : MeasurePreserving (fun p : (ι → Circle) × Circle ↦ p.1 * Pi.mulSingle i p.2)
+        ((haarT ι).prod (Measure.haarMeasure ⊤)) (haarT ι) := measurePreserving_mul_mulSingle i
     have hint : Integrable (fun z ↦ e z * conj (mono β z)) (haarT ι) :=
       hei.mul_bdd (c := 1) (Complex.continuous_conj.comp (continuous_mono β)).aestronglyMeasurable
         (.of_forall fun z ↦ by simp [norm_mono])

@@ -68,9 +68,6 @@ private lemma exists_hyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHar
         refine integral_congr_ae ?_
         filter_upwards [Lp.coeFn_smul a (f : Lp ℂ p (haarT ι))] with z hz
         rw [hz, Pi.smul_apply, smul_eq_mul, mul_assoc] }
-  have hswap : ∀ g : (ι → Circle) → ℂ, pairing ψ g = conj (pairing g ψ) := fun g ↦ by
-    rw [pairing, pairing, ← integral_conj]
-    simp only [map_mul, Complex.conj_conj, mul_comm]
   have hL : L ≠ 0 := by
     intro h
     have h1 : pairing hφ.toHardy.val ψ = 0 := LinearMap.congr_fun h hφ.toHardy
@@ -102,7 +99,7 @@ private lemma exists_hyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHar
       (fun g hg ↦ ?_) _ (Submodule.mem_map_of_mem hf)
     obtain ⟨g', hg', rfl⟩ := Submodule.mem_map.1 hg
     have h1 : pairing (g' : Lp ℂ p (haarT ι)) ψ = 0 := hg'
-    rw [hswap]
+    rw [pairing_swap]
     exact (congrArg conj h1).trans (map_zero _)
   refine ⟨LinearMap.ker L, hsupp, fun f ↦ Iff.rfl, fun T hT ↦ ?_⟩
   have hle : T ≤ LinearMap.ker L := by
@@ -110,7 +107,7 @@ private lemma exists_hyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHar
     have h1 := (lemma_2_1 hpt hφ h0 (T.map (hardySubmodule ι p).subtype)).1 (fun g hg ↦ by
       obtain ⟨g', hg', rfl⟩ := Submodule.mem_map.1 hg
       exact hT.norm_le g' hg') _ (Submodule.mem_map_of_mem hf)
-    rw [hswap] at h1
+    rw [pairing_swap] at h1
     exact (map_eq_zero _).1 h1
   rcases (hT.isCoatom.le_iff).1 hle with h | h
   · exact absurd h hco.1

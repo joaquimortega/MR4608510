@@ -80,23 +80,15 @@ private theorem dualFun_cubic (p : ℝ) (z : Fin 3 → Circle) :
 
 private theorem continuous_cubic : Continuous cubic := by unfold cubic; fun_prop
 
-private theorem measurable_dualFun_lin (p : ℝ) : Measurable (dualFun p (lin (1 : Fin 3 → ℂ))) := by
-  have h : Measurable (lin (1 : Fin 3 → ℂ)) := by
-    have : Continuous (lin (1 : Fin 3 → ℂ)) := by
-      simp only [funext lin_one_apply]; fun_prop
-    exact this.measurable
-  unfold dualFun
-  exact (Complex.measurable_ofReal.comp (h.norm.pow_const _)).mul h
-
 private theorem integrable_dualFun_lin {p : ℝ} (hp : 1 ≤ p) :
     Integrable (dualFun p (lin (1 : Fin 3 → ℂ))) (haarT (Fin 3)) :=
-  .of_bound (measurable_dualFun_lin p).aestronglyMeasurable _
+  .of_bound (measurable_dualFun_lin p 1).aestronglyMeasurable _
     (ae_of_all _ (norm_dualFun_lin_le hp 1))
 
 private theorem integrable_dualFun_cubic {p : ℝ} (hp : 1 ≤ p) :
     Integrable (dualFun p cubic) (haarT (Fin 3)) := by
   have h := (measurePreserving_monoMap (κ := Fin 3) linearIndependent_freq).integrable_comp
-    (measurable_dualFun_lin p).aestronglyMeasurable
+    (measurable_dualFun_lin p 1).aestronglyMeasurable
   exact (h.2 (integrable_dualFun_lin hp)).congr (ae_of_all _ fun z ↦ (dualFun_cubic p z).symm)
 
 /-- The coefficients of `|φ|^{p-2} φ` at the image of the frequency `k` under the change of
@@ -107,7 +99,7 @@ private theorem coeff_dualFun_cubic (p : ℝ) (k : Fin 3 →₀ ℤ) :
   have hmeas : AEStronglyMeasurable (fun w ↦ dualFun p (lin 1) w * conj (mono k w))
       (Measure.map (monoMap freq) (haarT (Fin 3))) := by
     rw [hm.map_eq]
-    exact (measurable_dualFun_lin p).aestronglyMeasurable.mul
+    exact (measurable_dualFun_lin p 1).aestronglyMeasurable.mul
       (Complex.continuous_conj.comp (continuous_mono k)).aestronglyMeasurable
   unfold coeff
   conv_rhs => rw [← hm.map_eq, integral_map hm.measurable.aemeasurable hmeas]
@@ -414,11 +406,6 @@ theorem eq_6_3 (n : ℕ) :
 
 /-! ### The integral of (6.4) -/
 
-private theorem ae_norm_le_one_areaD : ∀ᵐ w ∂areaD, ‖w‖ ≤ 1 := by
-  refine Measure.ae_smul_measure ?_ _
-  filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
-  exact (mem_ball_zero_iff.1 hw).le
-
 private theorem integrable_norm_sum_rpow_aux {q : ℝ} (hq : -2 < q) :
     Integrable (fun w : Fin 3 → ℂ ↦ ‖w 0 + w 1 + w 2‖ ^ q) (Measure.pi fun _ ↦ areaD) := by
   have hm : Measurable (fun w : Fin 3 → ℂ ↦ ‖w 0 + w 1 + w 2‖ ^ q) := by
@@ -443,7 +430,7 @@ private theorem integrable_norm_sum_rpow_aux {q : ℝ} (hq : -2 < q) :
   have hae : ∀ᵐ y ∂Measure.pi fun _ : Fin 2 ↦ areaD, ∀ i, ‖y i‖ ≤ 1 :=
     ae_all_iff.2 fun i ↦
       (measurePreserving_eval (fun _ : Fin 2 ↦ areaD) i).quasiMeasurePreserving.ae
-        ae_norm_le_one_areaD
+        (ae_norm_lt_one_areaD.mono fun _ h ↦ h.le)
   refine (lintegral_mono_ae (hae.mono fun y hy ↦ hC (y 0 + y 1) ?_)).trans_lt (by simp)
   exact (norm_add_le _ _).trans (by linarith [hy 0, hy 1])
 
@@ -455,7 +442,7 @@ theorem integrable_norm_sum_rpow {q : ℝ} (hq : -2 < q) :
     (Continuous.aestronglyMeasurable (by fun_prop)) ?_
   have hae : ∀ᵐ w ∂Measure.pi fun _ : Fin 3 ↦ areaD, ‖w 2‖ ≤ 1 :=
     (measurePreserving_eval (fun _ : Fin 3 ↦ areaD) 2).quasiMeasurePreserving.ae
-      ae_norm_le_one_areaD
+      (ae_norm_lt_one_areaD.mono fun _ h ↦ h.le)
   refine hae.mono fun w hw ↦ ?_
   have h1 : 0 ≤ 1 - ‖w 2‖ ^ 2 := by nlinarith [norm_nonneg (w 2)]
   have h2 : 1 - ‖w 2‖ ^ 2 ≤ 1 := by nlinarith [sq_nonneg ‖w 2‖]
@@ -499,9 +486,6 @@ private def rhsInt (s : ℂ) : ℂ :=
 private def diff64 (s : ℂ) : ℂ :=
   lhsInt s - (s + 2) * (s + 1) * s / 6 * ((s + 1) * s) * rhsInt s
 
-private theorem continuous_lin_one : Continuous (lin (1 : Fin 3 → ℂ)) := by
-  simp only [funext lin_one_apply]; fun_prop
-
 private theorem norm_lin_one_le (z : Fin 3 → Circle) : ‖lin 1 z‖ ≤ 3 := by
   rw [lin_one_apply]
   refine (norm_add₃_le).trans ?_
@@ -515,19 +499,19 @@ private theorem norm_mono_lin (z : Fin 3 → Circle) (a : ℂ) :
 private theorem differentiableOn_lhsInt : DifferentiableOn ℂ lhsInt {s | 0 < s.re} := by
   have hG : Continuous fun z : Fin 3 → Circle ↦
       ((‖lin 1 z‖ ^ 2 : ℝ) : ℂ) * lin 1 z * z 0 * z 1 * conj ((z 2 : ℂ) ^ 3) := by
-    have := continuous_lin_one
+    have := continuous_lin (1 : Fin 3 → ℂ)
     fun_prop
-  refine differentiableOn_integral_rpow (B := 3) continuous_lin_one.norm.aestronglyMeasurable
+  refine differentiableOn_integral_rpow (B := 3) (continuous_lin 1).norm.aestronglyMeasurable
     hG.aestronglyMeasurable (fun _ ↦ norm_nonneg _) (ae_of_all _ norm_lin_one_le) fun ε hε ↦ ?_
   have h : Continuous fun z : Fin 3 → Circle ↦ ((‖lin 1 z‖ ^ (2 * ε) : ℝ) : ℂ) :=
     Complex.continuous_ofReal.comp
-      (continuous_lin_one.norm.rpow_const fun _ ↦ Or.inr (by positivity))
+      ((continuous_lin 1).norm.rpow_const fun _ ↦ Or.inr (by positivity))
   exact (h.mul hG).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 private theorem ae_norm_le_one_pi :
     ∀ᵐ w ∂Measure.pi fun _ : Fin 3 ↦ areaD, ∀ i, ‖w i‖ ≤ 1 :=
   ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : Fin 3 ↦ areaD) i).quasiMeasurePreserving.ae
-    ae_norm_le_one_areaD
+    (ae_norm_lt_one_areaD.mono fun _ h ↦ h.le)
 
 private theorem weight_bounds {x : ℝ} (hx : 0 ≤ x) (hx1 : x ≤ 1) :
     0 ≤ 3 * (1 - x ^ 2) ^ 2 ∧ 3 * (1 - x ^ 2) ^ 2 ≤ 3 := by
@@ -819,11 +803,11 @@ private def phiInt (s : ℂ) : ℂ :=
 
 private theorem differentiableOn_phiInt : DifferentiableOn ℂ phiInt {s | 0 < s.re} := by
   have hn : Measurable fun z : Fin 3 → Circle ↦ ‖lin 1 z‖ :=
-    continuous_lin_one.norm.measurable
+    (continuous_lin 1).norm.measurable
   have hm : Measurable fun z : Fin 3 → Circle ↦
       ((‖lin 1 z‖ ^ (-(3 / 2) : ℝ) : ℝ) : ℂ) * lin 1 z * z 0 * z 1 * conj ((z 2 : ℂ) ^ 3) := by
     have h1 := Complex.measurable_ofReal.comp (hn.pow_const (-(3 / 2) : ℝ))
-    refine (((h1.mul continuous_lin_one.measurable).mul ?_).mul ?_).mul ?_
+    refine (((h1.mul (continuous_lin 1).measurable).mul ?_).mul ?_).mul ?_
     all_goals exact Continuous.measurable (by fun_prop)
   refine differentiableOn_integral_rpow (B := 3) hn.aestronglyMeasurable hm.aestronglyMeasurable
     (fun _ ↦ norm_nonneg _) (ae_of_all _ norm_lin_one_le) fun ε hε ↦ ?_

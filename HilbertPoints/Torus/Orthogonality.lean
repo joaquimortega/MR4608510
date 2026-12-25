@@ -187,7 +187,7 @@ private theorem hasDerivAt_norm_add_mul_rpow {r : ℝ} (hr : 1 ≤ r) (a b : ℂ
   ring
 
 /-- The function `x ↦ x^r`, `r ≥ 1`, is Lipschitz on `[0, M]` with constant `r M^{r-1}`. -/
-private theorem abs_rpow_sub_rpow_le {r M x y : ℝ} (hr : 1 ≤ r) (hx : x ∈ Icc 0 M)
+theorem abs_rpow_sub_rpow_le {r M x y : ℝ} (hr : 1 ≤ r) (hx : x ∈ Icc 0 M)
     (hy : y ∈ Icc 0 M) : |x ^ r - y ^ r| ≤ r * M ^ (r - 1) * |x - y| := by
   have := (convex_Icc (0 : ℝ) M).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f := fun t ↦ t ^ r) (f' := fun t ↦ r * t ^ (r - 1)) (C := r * M ^ (r - 1))

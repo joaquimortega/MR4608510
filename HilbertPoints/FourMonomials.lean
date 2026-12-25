@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HilbertPoints.Duality
+import AnalysisToolkit.CirclePolynomials.Basic
 
 /-!
 # A Hilbert point in `H⁴(𝕋³)`
@@ -72,7 +73,7 @@ private theorem fm_sum (d : Fin 4 → ℂ) (z : Fin 3 → Circle) :
 
 private theorem fm_norm2 (c : Fin 4 → ℂ) :
     (norm2 c : ℂ) ^ 2 = ∑ k, c k * conj (c k) := by
-  rw [← Complex.ofReal_pow, norm2, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
+  rw [← Complex.ofReal_pow, sq_norm2]
   push_cast
   simp only [Complex.mul_conj']
 
@@ -113,16 +114,7 @@ private theorem fm_cont (d : Fin 4 → ℂ) : Continuous (fourMonomials d) := by
   exact continuous_trigPoly _
 
 private theorem fm_cont_dual (c : Fin 4 → ℂ) : Continuous (dualFun 4 (fourMonomials c)) := by
-  unfold dualFun
-  have h := fm_cont c
-  have : Continuous fun z ↦ ‖fourMonomials c z‖ ^ ((4 : ℝ) - 2) :=
-    h.norm.rpow_const fun _ ↦ Or.inr (by norm_num)
-  fun_prop
-
-private theorem fm_integrable {F : (Fin 3 → Circle) → ℂ} (hF : Continuous F) :
-    Integrable F (haarT (Fin 3)) := by
-  unfold haarT
-  exact hF.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace F)
+  exact (AnalysisToolkit.continuous_norm_rpow_sub_two_mul (by norm_num)).comp (fm_cont c)
 
 /-- The formula for `P(|φ|² φ)` in the proof of Theorem 6.1: the coefficient `c_j` is multiplied by
 `2 ‖φ‖₂² - |c_j|²`. -/
@@ -130,8 +122,8 @@ theorem isRieszProj_fourMonomials (c : Fin 4 → ℂ) :
     IsRieszProj (dualFun 4 (fourMonomials c))
       (fourMonomials fun j ↦ c j * (2 * (norm2 c : ℂ) ^ 2 - (‖c j‖ : ℂ) ^ 2)) := by
   set d : Fin 4 → ℂ := fun j ↦ c j * (2 * (norm2 c : ℂ) ^ 2 - (‖c j‖ : ℂ) ^ 2) with hd
-  have hψ := fm_integrable (fm_cont_dual c)
-  have hχ := fm_integrable (fm_cont d)
+  have hψ := integrable_of_continuous_haarT (fm_cont_dual c)
+  have hχ := integrable_of_continuous_haarT (fm_cont d)
   refine ⟨hψ, hχ, ?_⟩
   funext α
   by_cases hα : α ∈ cone (Fin 3)
@@ -157,7 +149,8 @@ theorem isRieszProj_fourMonomials (c : Fin 4 → ℂ) :
     ring
   have hint : ∀ a : ℂ, ∀ β : Fin 3 →₀ ℤ,
       Integrable (fun z ↦ a * mono β z * conj (mono α z)) (haarT (Fin 3)) := fun a β ↦
-    fm_integrable (by have := continuous_mono β; have := continuous_mono α; fun_prop)
+    integrable_of_continuous_haarT
+      (by have := continuous_mono β; have := continuous_mono α; fun_prop)
   have hzero : ∀ (a : ℂ) (β : Fin 3 →₀ ℤ), β ≠ α →
       ∫ z, a * mono β z * conj (mono α z) ∂haarT (Fin 3) = 0 := fun a β h ↦ by
     classical
@@ -184,8 +177,7 @@ theorem theorem_6_1 {c : Fin 4 → ℂ} (hc : c ≠ 0) :
     IsHilbertPoint 4 (fourMonomials c) ↔ SameModulus c := by
   have hHardy : MemHardy 4 (fourMonomials c) := by
     refine ⟨?_, fun α hα ↦ fm_coeff_off c hα⟩
-    unfold haarT
-    exact (fm_cont c).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    exact memLp_of_continuous_haarT (fm_cont c) _
   have h0 : ¬ fourMonomials c =ᵐ[haarT (Fin 3)] 0 := by
     intro h
     refine hc (funext fun l ↦ ?_)

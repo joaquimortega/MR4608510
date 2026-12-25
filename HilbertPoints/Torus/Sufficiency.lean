@@ -179,22 +179,6 @@ theorem IsCoset.isContractiveLp (hp : 1 ≤ p) {Λ : Set (ι →₀ ℤ)} (h : I
   simpa only [sub_eq_add_neg, SetLike.mem_coe] using
     (isContractiveLp_translate_iff (p := p) (H : Set (ι →₀ ℤ)) (-γ)).mpr hH
 
-/-- The Fourier coefficients of a translate. -/
-private theorem coeff_translate (w : ι → Circle) (f : (ι → Circle) → ℂ) (α : ι →₀ ℤ) :
-    coeff (fun z ↦ f (w * z)) α = mono α w * coeff f α := by
-  have h : coeff f α = conj (mono α w) * coeff (fun z ↦ f (w * z)) α := by
-    rw [coeff, ← integral_mul_left_eq_self _ w, coeff, ← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    simp only [mono_apply_mul, map_mul]
-    ring
-  rw [h, ← mul_assoc, Complex.mul_conj', norm_mono]
-  simp
-
-/-- A translate of an integrable function on the torus is integrable. -/
-private theorem integrable_translate (w : ι → Circle) {f : (ι → Circle) → ℂ}
-    (hf : Integrable f (haarT ι)) : Integrable (fun z ↦ f (w * z)) (haarT ι) :=
-  (measurePreserving_mul_left (haarT ι) w).integrable_comp_of_integrable hf
-
 /-- The orthogonality of the characters of `ℤ/kℤ`. -/
 private theorem sum_exp_zpow {k : ℕ} (hk : 0 < k) (n : ℤ) :
     ∑ j ∈ Finset.range k, ((Circle.exp (2 * Real.pi * j / k) : ℂ)) ^ n =
@@ -229,7 +213,7 @@ theorem example_2_1 {f : (Fin 1 → Circle) → ℂ} (hf : Integrable f (haarT (
   set w : ℕ → Fin 1 → Circle := fun j _ ↦ Circle.exp (2 * Real.pi * j / k)
   set c : ℕ → ℂ := fun j ↦ (Circle.exp (2 * Real.pi * j / k) : ℂ) ^ (-r)
   have hi (j : ℕ) : Integrable (fun z ↦ f (w j * z) * conj (mono α z) * c j) (haarT (Fin 1)) :=
-    (integrable_mul_conj_mono (integrable_translate (w j) hf) α).mul_const _
+    (integrable_mul_conj_mono (hf.comp_mul_left (w j)) α).mul_const _
   have h1 : coeff (fun z ↦ (k : ℂ)⁻¹ * ∑ j ∈ Finset.range k, f (w j * z) * c j) α =
       (k : ℂ)⁻¹ * ∑ j ∈ Finset.range k, coeff (fun z ↦ f (w j * z)) α * c j := by
     simp only [coeff, ← integral_mul_const]
@@ -254,7 +238,7 @@ theorem example_2_1 {f : (Fin 1 → Circle) → ℂ} (hf : Integrable f (haarT (
   · rw [ite_eq_right hd, Set.indicator_of_notMem (mt hiff.mp hd), zero_mul, mul_zero]
 
 /-- Translating by a random diagonal point preserves the Haar measure. -/
-private theorem measurePreserving_diagonal_mul (μ : Measure Circle) [IsProbabilityMeasure μ] :
+theorem measurePreserving_diagonal_mul (μ : Measure Circle) [IsProbabilityMeasure μ] :
     MeasurePreserving (fun x : Circle × (ι → Circle) ↦ (fun _ ↦ x.1) * x.2)
       (μ.prod (haarT ι)) (haarT ι) := by
   have h := (MeasurePreserving.id μ).skew_product (μc := haarT ι) (μd := haarT ι)

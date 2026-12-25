@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HilbertPoints.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The integrals of Theorem 1.2 as integrals over the disc
@@ -24,12 +26,6 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {q : ℝ}
 
-/-- The circle has mass one. -/
-instance : IsProbabilityMeasure haarC :=
-  ⟨by
-    rw [haarC, ← TopologicalSpace.PositiveCompacts.coe_top]
-    exact Measure.haarMeasure_self⟩
-
 /-- The disc has mass one. -/
 instance : IsProbabilityMeasure areaD :=
   ⟨by
@@ -38,6 +34,20 @@ instance : IsProbabilityMeasure areaD :=
     simp only [ENNReal.ofReal_one, one_pow, one_mul, smul_eq_mul]
     rw [← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal] at h ⊢
     exact ENNReal.inv_mul_cancel h ENNReal.coe_ne_top⟩
+
+/-- `|w| < 1` for almost every `w` for the measure of the disc. -/
+theorem ae_norm_lt_one_areaD : ∀ᵐ w ∂areaD, ‖w‖ < 1 := by
+  refine Measure.ae_smul_measure ?_ _
+  filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
+  simpa using hw
+
+/-- `a w + c ≠ 0` for almost every `w` of the disc, if `a ≠ 0`. -/
+theorem ae_mul_add_ne_zero_areaD {a : ℂ} (ha : a ≠ 0) (c : ℂ) : ∀ᵐ w ∂areaD, a * w + c ≠ 0 := by
+  have h0 : areaD {-c / a} = 0 := by rw [areaD, smul_apply, measure_singleton, smul_zero]
+  filter_upwards [compl_mem_ae_iff.2 h0] with w hw h
+  refine hw ?_
+  rw [mem_singleton_iff, eq_div_iff ha]
+  linear_combination h
 
 /-- The integral over the circle as an integral over the angle. -/
 private theorem lintegral_exp_Ioo {F : Circle → ℝ≥0∞} (hF : Measurable F) :
@@ -48,25 +58,7 @@ private theorem lintegral_exp_Ioo {F : Circle → ℝ≥0∞} (hF : Measurable F
     AddCircle.continuous_toCircle
   have hexp (θ : ℝ) : AddCircle.toCircle (θ : AddCircle (2 * Real.pi)) = Circle.exp θ := by
     rw [AddCircle.toCircle_apply_mk, div_self Real.two_pi_pos.ne', one_mul]
-  have hmap : Measure.map (AddCircle.toCircle : AddCircle (2 * Real.pi) → Circle)
-      AddCircle.haarAddCircle = haarC := by
-    have : IsProbabilityMeasure (Measure.map
-        (AddCircle.toCircle : AddCircle (2 * Real.pi) → Circle) AddCircle.haarAddCircle) :=
-      (Measure.isProbabilityMeasure_map_iff hc.aemeasurable).2 inferInstance
-    have : (Measure.map (AddCircle.toCircle : AddCircle (2 * Real.pi) → Circle)
-        AddCircle.haarAddCircle).IsMulLeftInvariant := by
-      refine ⟨fun a ↦ ?_⟩
-      obtain ⟨b, hb⟩ := (AddCircle.homeomorphCircle Real.two_pi_pos.ne').surjective a
-      rw [AddCircle.homeomorphCircle_apply] at hb
-      rw [Measure.map_map (measurable_const_mul a) hc.measurable]
-      have h : (a * ·) ∘ (AddCircle.toCircle : AddCircle (2 * Real.pi) → Circle) =
-          AddCircle.toCircle ∘ (b + ·) := by
-        funext x
-        simp [← hb, AddCircle.toCircle_add]
-      rw [h, ← Measure.map_map hc.measurable (measurable_const_add b), map_add_left_eq_self]
-    rw [haarC, Measure.haarMeasure_unique (Measure.map _ _)
-      (⊤ : TopologicalSpace.PositiveCompacts Circle), TopologicalSpace.PositiveCompacts.coe_top,
-      measure_univ, one_smul]
+  have hmap := (measurePreserving_toCircle (2 * Real.pi)).map_eq
   have h := AddCircle.lintegral_preimage (2 * Real.pi) (-Real.pi)
     (fun x ↦ F (AddCircle.toCircle x))
   rw [show -Real.pi + 2 * Real.pi = Real.pi by ring] at h
@@ -163,20 +155,14 @@ theorem integral_areaD {F : ℂ → ℝ} (hF : Integrable F areaD) :
 /-- `|u|^q` is integrable on the disc for `q > -2`. -/
 private theorem lintegral_areaD_norm_rpow_ne_top (hq : -2 < q) :
     ∫⁻ u, ENNReal.ofReal (‖u‖ ^ q) ∂areaD ≠ ∞ := by
-  have hint : IntegrableOn (fun r : ℝ ↦ 2 * r ^ (q + 1)) (Ioc 0 1) := by
-    refine Integrable.const_mul ?_ 2
-    exact (intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < q + 1)).1
-  rw [lintegral_areaD (by fun_prop)]
-  have h : ∫⁻ r in Ioc (0 : ℝ) 1, (∫⁻ z : Circle, ENNReal.ofReal (‖(r : ℂ) * z‖ ^ q) ∂haarC) *
-      ENNReal.ofReal (2 * r) = ∫⁻ r in Ioc (0 : ℝ) 1, ENNReal.ofReal (2 * r ^ (q + 1)) := by
-    refine setLIntegral_congr_fun measurableSet_Ioc fun r hr ↦ ?_
-    have h0 : 0 < r := hr.1
-    simp only [norm_mul, Complex.norm_real, Circle.norm_coe, mul_one, Real.norm_of_nonneg h0.le,
-      lintegral_const, measure_univ]
-    rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_add h0, Real.rpow_one]
-    ring_nf
-  rw [h]
-  exact hint.lintegral_lt_top.ne
+  rw [areaD, lintegral_smul_measure]
+  refine ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (by simp [Real.pi_pos])) ?_
+  refine ne_top_of_le_ne_top (b := ∫⁻ u in Metric.closedBall (0 : ℂ) 1, ‖(0 : ℂ) - u‖ₑ ^ q) ?_
+    ((lintegral_mono fun u ↦ ?_).trans (lintegral_mono_set Metric.ball_subset_closedBall))
+  · rw [TauCeti.setLIntegral_closedBall_enorm_sub_rpow (by simpa using hq) zero_le_one]
+    exact ENNReal.ofReal_ne_top
+  · rw [zero_sub, eNorm_neg, ← ofReal_norm]
+    exact ENNReal.ofReal_rpow_le (norm_nonneg _)
 
 /-- For `q > -2` and `a ≠ 0`, the integrals `∫_𝔻 |a w + c|^q dA(w)` converge and are bounded for
 `c` in a bounded set. -/
@@ -233,21 +219,15 @@ theorem exists_lintegral_areaD_le (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (R : �
         rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add zero_le_one
           ENNReal.toReal_nonneg, ENNReal.ofReal_one, ENNReal.ofReal_toReal hIt]
 
-/-- Every complex number is its modulus times a unimodular number. -/
-private theorem exists_eq_norm_mul_circle (a : ℂ) : ∃ u : Circle, a = ‖a‖ * u := by
-  refine ⟨Circle.exp a.arg, ?_⟩
-  rw [Circle.coe_exp]
-  exact (Complex.norm_mul_exp_arg_mul_I a).symm
-
-/-- `haarC` is a Haar measure. -/
-private theorem isHaarMeasure_haarC : haarC.IsHaarMeasure := by
-  unfold haarC
-  infer_instance
-
-attribute [local instance] isHaarMeasure_haarC
+/-- Two complex numbers of equal modulus differ by a unimodular factor. -/
+theorem exists_eq_mul_circle_of_norm_eq {a b : ℂ} (h : ‖a‖ = ‖b‖) : ∃ u : Circle, b = a * u := by
+  rcases eq_or_ne a 0 with ha | ha
+  · exact ⟨1, by simp_all [eq_comm]⟩
+  refine ⟨⟨b / a, by simp [Submonoid.unitSphere, ← h, norm_ne_zero_iff.2 ha]⟩, ?_⟩
+  exact (mul_div_cancel₀ b ha).symm
 
 /-- Rotations preserve the measure of the disc. -/
-private theorem measurePreserving_rotation_areaD (u : Circle) :
+theorem measurePreserving_rotation_areaD (u : Circle) :
     MeasurePreserving (fun w : ℂ ↦ (u : ℂ) * w) areaD areaD := by
   have h : MeasurePreserving (fun w : ℂ ↦ (u : ℂ) * w) volume volume :=
     (rotation u).measurePreserving
@@ -259,7 +239,7 @@ private theorem measurePreserving_rotation_areaD (u : Circle) :
   exact h2.smul_measure _
 
 /-- Rotations are measurable embeddings. -/
-private theorem measurableEmbedding_rotation (u : Circle) :
+theorem measurableEmbedding_rotation (u : Circle) :
     MeasurableEmbedding fun w : ℂ ↦ (u : ℂ) * w :=
   (Homeomorph.mulLeft₀ (u : ℂ) (Circle.coe_ne_zero u)).measurableEmbedding
 
@@ -285,9 +265,9 @@ theorem integrable_discMean (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
 
 /-- `∫_𝕋 ∫_𝔻 |a w + b z + c|^q dA(w) dm₁(z)` depends only on `|a|`, `|b|`, `|c|`. -/
 theorem discMean_norm (q : ℝ) (a b c : ℂ) : discMean q a b c = discMean q ‖a‖ ‖b‖ ‖c‖ := by
-  obtain ⟨ua, hua⟩ := exists_eq_norm_mul_circle a
-  obtain ⟨ub, hub⟩ := exists_eq_norm_mul_circle b
-  obtain ⟨uc, huc⟩ := exists_eq_norm_mul_circle c
+  obtain ⟨ua, hua⟩ := exists_eq_mul_circle_of_norm_eq (a := ‖a‖) (b := a) (by simp)
+  obtain ⟨ub, hub⟩ := exists_eq_mul_circle_of_norm_eq (a := ‖b‖) (b := b) (by simp)
+  obtain ⟨uc, huc⟩ := exists_eq_mul_circle_of_norm_eq (a := ‖c‖) (b := c) (by simp)
   have hpt (z : Circle) (w : ℂ) : ‖a * w + b * z + c‖ =
       ‖(‖a‖ : ℂ) * ((ua * uc⁻¹ : Circle) * w) + ‖b‖ * ((ub * uc⁻¹ * z : Circle) : ℂ) + ‖c‖‖ := by
     have h : a * w + b * z + c = (uc : ℂ) *
@@ -330,7 +310,7 @@ theorem eq_3_8 (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
   simp_rw [h1]
   rw [integral_integral_swap (f := fun (z : Circle) w ↦ ‖(a * w + b) * z + c‖ ^ q) hint]
   refine integral_congr_ae (.of_forall fun w ↦ ?_)
-  obtain ⟨u, hu⟩ := exists_eq_norm_mul_circle (a * w + b)
+  obtain ⟨u, hu⟩ := exists_eq_mul_circle_of_norm_eq (a := ‖a * w + b‖) (b := a * w + b) (by simp)
   dsimp only
   rw [← integral_mul_left_eq_self (μ := haarC)
     (fun z : Circle ↦ ‖(‖a * w + b‖ : ℂ) * z + c‖ ^ q) u]
@@ -356,7 +336,7 @@ theorem ofReal_discMean (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
   simp_rw [h1]
   rw [lintegral_lintegral_swap (by fun_prop)]
   refine lintegral_congr fun w ↦ ?_
-  obtain ⟨u, hu⟩ := exists_eq_norm_mul_circle (a * w + b)
+  obtain ⟨u, hu⟩ := exists_eq_mul_circle_of_norm_eq (a := ‖a * w + b‖) (b := a * w + b) (by simp)
   rw [← lintegral_mul_left_eq_self (μ := haarC)
     (fun z : Circle ↦ ENNReal.ofReal (‖(‖a * w + b‖ : ℂ) * z + c‖ ^ q)) u]
   refine lintegral_congr fun z ↦ ?_
@@ -382,18 +362,6 @@ private theorem sum_erase_mul_mulSingle [DecidableEq ι] (c : ι → ℂ) (j : �
     (u : Circle) : ∑ i ∈ Finset.univ.erase j, c i * ((z * Pi.mulSingle j u : ι → Circle) i : ℂ) =
       ∑ i ∈ Finset.univ.erase j, c i * z i :=
   sum_mul_mulSingle c (Finset.notMem_erase j _) z u
-
-omit [Fintype ι] in
-/-- `(z, u) ↦ z δ_j(u)` maps `m ⊗ m₁` to `m`. -/
-private theorem measurePreserving_mul_mulSingle [Countable ι] [DecidableEq ι] (j : ι) :
-    MeasurePreserving (fun p : (ι → Circle) × Circle ↦ p.1 * Pi.mulSingle j p.2)
-      ((haarT ι).prod haarC) (haarT ι) := by
-  have h1 : MeasurePreserving (fun p : Circle × (ι → Circle) ↦ (p.1, p.2 * Pi.mulSingle j p.1))
-      (haarC.prod (haarT ι)) (haarC.prod (haarT ι)) :=
-    (MeasurePreserving.id _).skew_product (g := fun w z ↦ z * Pi.mulSingle j w)
-      (measurable_snd.mul ((continuous_mulSingle j).measurable.comp measurable_fst))
-      (.of_forall fun w ↦ map_mul_right_eq_self (haarT ι) _)
-  exact (measurePreserving_snd.comp h1).comp Measure.measurePreserving_swap
 
 omit [Fintype ι] in
 /-- The average over `r z_j`, `r` with the weight `2r`, is the average over the disc. -/
@@ -431,7 +399,7 @@ private theorem lintegral_torus_disc [Countable ι] [DecidableEq ι] (j : ι)
       ENNReal.ofReal (2 * p.1))).aemeasurable
 
 /-- `(z, w) ↦ |c_j w + ∑_{i ≠ j} c_i z_i|^q` is integrable on `𝕋^d × 𝔻`. -/
-private theorem integrable_norm_add_rest [DecidableEq ι] (hq : -2 < q) {c : ι → ℂ} {j : ι}
+theorem integrable_norm_add_rest [DecidableEq ι] (hq : -2 < q) {c : ι → ℂ} {j : ι}
     (hj : c j ≠ 0) :
     Integrable (fun x : (ι → Circle) × ℂ ↦
       ‖c j * x.2 + ∑ i ∈ Finset.univ.erase j, c i * x.1 i‖ ^ q) ((haarT ι).prod areaD) :=
@@ -523,15 +491,7 @@ theorem radialMean_eq_integral_discMean [DecidableEq ι]
   set G : (ι → Circle) → ℝ :=
     fun z ↦ ∫ w, ‖c j * w + ∑ i ∈ Finset.univ.erase j, c i * z i‖ ^ q ∂areaD
   have hGi : Integrable G (haarT ι) := (integrable_norm_add_rest hq hj).integral_prod_left
-  have hmp := measurePreserving_mul_mulSingle (ι := ι) k
-  have hGc : Integrable (fun p : (ι → Circle) × Circle ↦ G (p.1 * Pi.mulSingle k p.2))
-      ((haarT ι).prod haarC) := hmp.integrable_comp_of_integrable hGi
-  have h1 : ∫ z, G z ∂haarT ι = ∫ z, ∫ u, G (z * Pi.mulSingle k u) ∂haarC ∂haarT ι := by
-    have h := integral_map (μ := (haarT ι).prod haarC) hmp.measurable.aemeasurable (f := G)
-      (by rw [hmp.map_eq]; exact hGi.aestronglyMeasurable)
-    rw [hmp.map_eq] at h
-    rw [h]
-    exact integral_prod _ hGc
+  have h1 := integral_eq_integral_integral_mulSingle hGi k
   rw [radialMean_eq_integral_areaD hq hj, h1]
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
   dsimp only
@@ -561,16 +521,7 @@ theorem integrable_discMean_sum [DecidableEq ι]
 /-- The integrals of Theorem 1.2 depend only on the moduli of the coefficients. -/
 theorem radialMean_congr [DecidableEq ι] {c c' : ι → ℂ} (h : ∀ i, ‖c i‖ = ‖c' i‖) (j : ι) :
     radialMean q c j = radialMean q c' j := by
-  have hu : ∀ i, ∃ u : Circle, c' i = c i * u := by
-    intro i
-    obtain ⟨u, hu⟩ := exists_eq_norm_mul_circle (c i)
-    obtain ⟨v, hv⟩ := exists_eq_norm_mul_circle (c' i)
-    refine ⟨u⁻¹ * v, ?_⟩
-    have := Circle.coe_ne_zero u
-    rw [hv, ← h i]
-    conv_rhs => arg 1; rw [hu]
-    rw [Circle.coe_mul, Circle.coe_inv]
-    field_simp
+  have hu (i : ι) := exists_eq_mul_circle_of_norm_eq (h i)
   choose u hu using hu
   have hlin (r : ℝ) (z : ι → Circle) : linAt c' j r z = linAt c j r (u * z) := by
     rw [linAt_eq, linAt_eq, hu j]
@@ -642,17 +593,10 @@ theorem radialMean_pos [DecidableEq ι] (hq : -2 < q) {c : ι → ℂ} {j : ι} 
       obtain ⟨K, hK⟩ := exists_lintegral_areaD_le hq hj ‖C‖
       exact (hK C le_rfl).trans_lt ENNReal.ofReal_lt_top
     rw [integral_pos_iff_support_of_nonneg (fun w ↦ by positivity) hi]
-    have h1 : areaD {-C / c j} = 0 := by
-      rw [areaD, smul_apply, measure_singleton, smul_zero]
-    have hsub : ({-C / c j}ᶜ : Set ℂ) ⊆ Function.support fun w ↦ ‖c j * w + C‖ ^ q := by
-      intro w hw
-      have h0 : c j * w + C ≠ 0 := fun h0 ↦ hw <| by
-        rw [mem_singleton_iff, eq_div_iff hj]
-        linear_combination h0
-      exact (Real.rpow_pos_of_pos (norm_pos_iff.2 h0) q).ne'
+    have hsub : {w : ℂ | c j * w + C ≠ 0} ⊆ Function.support fun w ↦ ‖c j * w + C‖ ^ q :=
+      fun w hw ↦ (Real.rpow_pos_of_pos (norm_pos_iff.2 hw) q).ne'
     refine lt_of_lt_of_le ?_ (measure_mono hsub)
-    rw [measure_compl (measurableSet_singleton _) (measure_ne_top _ _), h1, tsub_zero,
-      measure_univ]
+    rw [measure_congr (eventuallyEqSet_univ.2 (ae_mul_add_ne_zero_areaD hj C)), measure_univ]
     exact zero_lt_one
   rw [radialMean_eq_integral_areaD hq hj,
     integral_pos_iff_support_of_nonneg (fun z ↦ (hpos z).le) hint]

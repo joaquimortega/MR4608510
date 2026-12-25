@@ -23,10 +23,6 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Countable ι] {p : ℝ≥0∞} {f φ : (ι → Circle) → ℂ}
 
-private lemma pairing_swap (f g : (ι → Circle) → ℂ) : pairing f g = conj (pairing g f) := by
-  rw [pairing, pairing, ← integral_conj]
-  simp only [map_mul, Complex.conj_conj, mul_comm]
-
 /-- Shapiro's theorem for the multiples of one function. -/
 private lemma forall_le_add_smul_iff (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ)
     (h0 : ¬ φ =ᵐ[haarT ι] 0) {h : (ι → Circle) → ℂ} (hh : MemLp h p (haarT ι)) :
@@ -139,8 +135,7 @@ private lemma exists_pairing_eq_one (hp : 1 ≤ p) (hφ : MemHardy p φ)
 
 private lemma integrable_trigPoly_mul_conj (hφ : Integrable φ (haarT ι))
     (c : (ι →₀ ℤ) →₀ ℂ) : Integrable (fun z ↦ trigPoly c z * conj (φ z)) (haarT ι) :=
-  integrable_mul_conj (p := ∞) (q := 1) ((continuous_trigPoly
-    c).memLp_of_hasCompactSupport (.of_compactSpace _))
+  integrable_mul_conj (p := ∞) (q := 1) (memLp_of_continuous_haarT (continuous_trigPoly c) _)
     (memLp_one_iff_integrable.2 hφ)
 
 /-- **Lemma 2.1** (Shapiro). For `1 ≤ p < ∞`, a nontrivial `φ ∈ H^p(𝕋^d)` and a subspace `Y` of
@@ -160,14 +155,6 @@ theorem lemma_2_1 [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0 :
   · intro H f hf
     have h1 : pairing f (dualFun p.toReal φ) = 0 := by rw [pairing_swap, H f hf, map_zero]
     simpa using (forall_le_add_smul_iff Fact.out hpt hφ h0 (Lp.memLp f)).2 h1 1
-
-private lemma pairing_const_mul_right (l : ℂ) (g h : (ι → Circle) → ℂ) :
-    pairing g (fun z ↦ l * h z) = conj l * pairing g h := by
-  rw [pairing, pairing, ← integral_const_mul]
-  congr 1
-  funext z
-  rw [map_mul]
-  ring
 
 private lemma enorm_pairing_le {q : ℝ≥0∞} [p.HolderConjugate q] {g h : (ι → Circle) → ℂ}
     (hg : MemLp g p (haarT ι)) (hh : MemLp h q (haarT ι)) :
@@ -212,7 +199,7 @@ private lemma enorm_pairing_le_dualNorm_two (hp : 1 ≤ p) (hφ : MemLp φ 2 (ha
 private lemma eLpNorm_trigPoly_two (d : (ι →₀ ℤ) →₀ ℂ) :
     eLpNorm (trigPoly d) 2 (haarT ι) = ENNReal.ofReal √(∑ α ∈ d.support, ‖d α‖ ^ 2) := by
   have hm : MemLp (trigPoly d) 2 (haarT ι) :=
-    (continuous_trigPoly d).memLp_of_hasCompactSupport (.of_compactSpace _)
+    memLp_of_continuous_haarT (continuous_trigPoly d) 2
   rw [hm.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
     ← integral_norm_sq_trigPoly, Real.sqrt_eq_rpow]
   norm_num
@@ -273,8 +260,8 @@ theorem theorem_2_2_a (hp : 1 ≤ p) (hpt : p ≠ ∞) (hφ : MemHardy p φ) (h0
     refine (forall_le_add_smul_iff hp hpt hφ h0 (memHardy_trigPoly hc p).memLp).1 fun a ↦ ?_
     have ha := hc.smul_trigPoly a
     have ha0 : pairing (trigPoly (a • c)) φ = 0 := by
-      have : pairing (a • trigPoly c) φ = a * pairing (trigPoly c) φ := by
-        simp only [pairing, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+      have : pairing (a • trigPoly c) φ = a * pairing (trigPoly c) φ :=
+        pairing_const_mul_left a _ φ
       rw [trigPoly_smul, this, hc0, mul_zero]
     rw [← trigPoly_smul]
     refine H.norm_le _ (memHardy_trigPoly ha p) ⟨fun _ ↦ ha0, fun _ ε hε ↦ ?_⟩
@@ -629,10 +616,6 @@ private lemma pairing_add_left {g h k : (ι → Circle) → ℂ} (hg : MemLp g 2
   simp only [pairing, Pi.add_apply, add_mul]
   exact integral_add (integrable_mul_conj (p := 2) (q := 2) hg hk)
     (integrable_mul_conj (p := 2) (q := 2) hh hk)
-
-private lemma pairing_const_mul_left (l : ℂ) (g h : (ι → Circle) → ℂ) :
-    pairing (fun z ↦ l * g z) h = l * pairing g h := by
-  simp only [pairing, mul_assoc, integral_const_mul]
 
 private lemma pairing_self_ne_zero (hφ : MemLp φ 2 (haarT ι)) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
     pairing φ φ ≠ 0 := by
