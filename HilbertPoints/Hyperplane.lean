@@ -35,17 +35,93 @@ structure IsSupportingHyperplane [Fact (1 ≤ p)] (φ : (ι → Circle) → ℂ)
   norm_le : ∀ f ∈ T, eLpNorm φ p (haarT ι) ≤
     eLpNorm (φ + ⇑(f : Lp ℂ p (haarT ι))) p (haarT ι)
 
-/-- The supporting hyperplane `T_p` is well defined for `1 ≤ p < ∞` (the paper has `1 < p < ∞`). -/
-theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞)
-    (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
-    ∃! T : Submodule ℂ (hardySubmodule ι p), IsSupportingHyperplane φ T := by
-  sorry
-
 /-- The class in `L^p` of a function of `H^p`. -/
 @[expose] def MemHardy.toHardy [Fact (1 ≤ p)] {f : (ι → Circle) → ℂ} (hf : MemHardy p f) :
     hardySubmodule ι p :=
   ⟨hf.memLp.toLp f, fun α hα ↦ by
     rw [coeff_congr hf.memLp.coeFn_toLp]; exact hf.coeff_eq_zero α hα⟩
+
+/-- The supporting hyperplanes at `φ` are the zeros of `f ↦ ⟨f, |φ|^{p-2} φ⟩`, and there is one. -/
+private lemma exists_hyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHardy p φ)
+    (h0 : ¬ φ =ᵐ[haarT ι] 0) : ∃ K : Submodule ℂ (hardySubmodule ι p),
+      IsSupportingHyperplane φ K ∧
+      (∀ f : hardySubmodule ι p, f ∈ K ↔ pairing (f : Lp ℂ p (haarT ι)) (dualFun p.toReal φ) = 0) ∧
+      ∀ T, IsSupportingHyperplane φ T → T = K := by
+  have hp : 1 ≤ p := Fact.out
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  set q := ENNReal.conjExponent p
+  set ψ := dualFun p.toReal φ
+  have hψ : MemLp ψ q (haarT ι) := memLp_dualFun hpt hφ.memLp
+  have hint : ∀ g : Lp ℂ p (haarT ι), Integrable (fun z ↦ g z * conj (ψ z)) (haarT ι) :=
+    fun g ↦ integrable_mul_conj (Lp.memLp g) hψ
+  let L : hardySubmodule ι p →ₗ[ℂ] ℂ :=
+    { toFun := fun f ↦ pairing (f : Lp ℂ p (haarT ι)) ψ
+      map_add' := fun f g ↦ by
+        simp only [pairing, Submodule.coe_add]
+        rw [← integral_add (hint _) (hint _)]
+        refine integral_congr_ae ?_
+        filter_upwards [Lp.coeFn_add (f : Lp ℂ p (haarT ι)) g] with z hz
+        rw [hz, Pi.add_apply, add_mul]
+      map_smul' := fun a f ↦ by
+        simp only [pairing, Submodule.coe_smul, RingHom.id_apply, smul_eq_mul]
+        rw [← integral_const_mul]
+        refine integral_congr_ae ?_
+        filter_upwards [Lp.coeFn_smul a (f : Lp ℂ p (haarT ι))] with z hz
+        rw [hz, Pi.smul_apply, smul_eq_mul, mul_assoc] }
+  have hswap : ∀ g : (ι → Circle) → ℂ, pairing ψ g = conj (pairing g ψ) := fun g ↦ by
+    rw [pairing, pairing, ← integral_conj]
+    simp only [map_mul, Complex.conj_conj, mul_comm]
+  have hL : L ≠ 0 := by
+    intro h
+    have h1 : pairing hφ.toHardy.val ψ = 0 := LinearMap.congr_fun h hφ.toHardy
+    have h2 : pairing hφ.toHardy.val ψ = pairing φ ψ := integral_congr_ae (by
+      filter_upwards [hφ.memLp.coeFn_toLp] with z hz
+      rw [← hz]; rfl)
+    rw [h2, pairing_dualFun hp hpt] at h1
+    have h3 : ∫ z, ‖φ z‖ ^ p.toReal ∂haarT ι = 0 := by exact_mod_cast h1
+    refine h0 ?_
+    rw [integral_eq_zero_iff_of_nonneg (fun z ↦ by positivity)
+      (hφ.memLp.integrable_norm_rpow hp0 hpt)] at h3
+    filter_upwards [h3] with z hz
+    exact norm_eq_zero.1 ((Real.rpow_eq_zero (norm_nonneg _)
+      (ENNReal.toReal_pos hp0 hpt).ne').1 hz)
+  have hco : IsCoatom (LinearMap.ker L) :=
+    LinearMap.isCoatom_ker_of_surjective (LinearMap.surjective hL)
+  have hclosed : IsClosed (LinearMap.ker L : Set (hardySubmodule ι p)) := by
+    refine IsSeqClosed.isClosed fun F g hF hlim ↦ ?_
+    have h1 : Tendsto (fun n ↦ eLpNorm ((g : Lp ℂ p (haarT ι)) - (F n : Lp ℂ p (haarT ι)) :
+        (ι → Circle) → ℂ) p (haarT ι)) atTop (𝓝 0) := by
+      have h2 := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
+        ((continuous_subtypeVal.tendsto g).comp hlim)
+      exact h2.congr fun n ↦ eLpNorm_sub_comm _ _ _ _
+    have h3 := tendsto_pairing (q := q) (fun n ↦ Lp.memLp (F n : Lp ℂ p (haarT ι))) h1 hψ
+    exact tendsto_nhds_unique h3 (tendsto_const_nhds.congr fun n ↦ (hF n).symm)
+  have hsupp : IsSupportingHyperplane φ (LinearMap.ker L) := by
+    refine ⟨hclosed, hco, fun f hf ↦ ?_⟩
+    refine (lemma_2_1 hpt hφ h0 ((LinearMap.ker L).map (hardySubmodule ι p).subtype)).2
+      (fun g hg ↦ ?_) _ (Submodule.mem_map_of_mem hf)
+    obtain ⟨g', hg', rfl⟩ := Submodule.mem_map.1 hg
+    have h1 : pairing (g' : Lp ℂ p (haarT ι)) ψ = 0 := hg'
+    rw [hswap]
+    exact (congrArg conj h1).trans (map_zero _)
+  refine ⟨LinearMap.ker L, hsupp, fun f ↦ Iff.rfl, fun T hT ↦ ?_⟩
+  have hle : T ≤ LinearMap.ker L := by
+    intro f hf
+    have h1 := (lemma_2_1 hpt hφ h0 (T.map (hardySubmodule ι p).subtype)).1 (fun g hg ↦ by
+      obtain ⟨g', hg', rfl⟩ := Submodule.mem_map.1 hg
+      exact hT.norm_le g' hg') _ (Submodule.mem_map_of_mem hf)
+    rw [hswap] at h1
+    exact (map_eq_zero _).1 h1
+  rcases (hT.isCoatom.le_iff).1 hle with h | h
+  · exact absurd h hco.1
+  · exact h.symm
+
+/-- The supporting hyperplane `T_p` is well defined for `1 ≤ p < ∞` (the paper has `1 < p < ∞`). -/
+theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+    (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
+    ∃! T : Submodule ℂ (hardySubmodule ι p), IsSupportingHyperplane φ T := by
+  obtain ⟨K, hK, -, huniq⟩ := exists_hyperplane hpt hφ h0
+  exact ⟨K, hK, huniq⟩
 
 /-- **Corollary 2.4.** Let `1 ≤ p < ∞` (the paper has `1 < p < ∞`) and let
 `φ ∈ H²(𝕋^d) ∩ H^p(𝕋^d)` be nontrivial, with supporting hyperplanes `T_p` and `T_2`. Then
@@ -56,6 +132,36 @@ theorem corollary_2_4 [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hφ : MemHardy p φ)
     (hT2 : IsSupportingHyperplane φ T2) :
     IsHilbertPoint p φ ↔ ∀ (f : (ι → Circle) → ℂ) (hf : MemHardy p f) (hf2 : MemHardy 2 f),
       hf.toHardy ∈ Tp ↔ hf2.toHardy ∈ T2 := by
-  sorry
+  have hp : 1 ≤ p := Fact.out
+  have hcongr : ∀ {r : ℝ≥0∞} {f g : (ι → Circle) → ℂ} (hf : MemLp f r (haarT ι)),
+      pairing (hf.toLp f) g = pairing f g := fun hf ↦ integral_congr_ae (by
+    filter_upwards [hf.coeFn_toLp] with z hz
+    rw [hz])
+  have hmemp : ∀ (f : (ι → Circle) → ℂ) (hf : MemHardy p f),
+      hf.toHardy ∈ Tp ↔ pairing f (dualFun p.toReal φ) = 0 := by
+    intro f hf
+    obtain ⟨K, -, hK, huniq⟩ := exists_hyperplane hpt hφ h0
+    rw [huniq Tp hTp, hK, ← hcongr hf.memLp]
+    rfl
+  have h22 : dualFun (2 : ℝ≥0∞).toReal φ = φ := by
+    funext z
+    simp [dualFun]
+  have hmem2 : ∀ (f : (ι → Circle) → ℂ) (hf : MemHardy 2 f),
+      hf.toHardy ∈ T2 ↔ pairing f φ = 0 := by
+    intro f hf
+    obtain ⟨K, -, hK, huniq⟩ := exists_hyperplane ENNReal.ofNat_ne_top hφ2 h0
+    rw [huniq T2 hT2, hK, h22, ← hcongr hf.memLp]
+    rfl
+  constructor
+  · intro H f hf hf2
+    rw [hmemp f hf, hmem2 f hf2, ← H.isOrthogonal_iff hp hpt hf,
+      H.isOrthogonal_iff_pairing hp hf hf2]
+  · intro H
+    refine isHilbertPoint_of_forall_memHardy_two hp hφ h0 fun f hf hf2 hf0 ↦ ?_
+    have h1 := hTp.norm_le _ ((H f hf hf2).2 ((hmem2 f hf2).2 hf0))
+    refine h1.trans_eq (eLpNorm_congr_ae ?_)
+    filter_upwards [hf.memLp.coeFn_toLp] with z hz
+    have hz' : (hf.toHardy : Lp ℂ p (haarT ι)) z = f z := hz
+    rw [Pi.add_apply, Pi.add_apply, hz']
 
 end HilbertPoints
