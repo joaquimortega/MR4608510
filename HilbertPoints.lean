@@ -15,6 +15,7 @@ public import HilbertPoints.Duality
 public import HilbertPoints.Dynamics
 public import HilbertPoints.EvenPowers
 public import HilbertPoints.Example
+public import HilbertPoints.ExampleMoments
 public import HilbertPoints.FourMonomials
 public import HilbertPoints.HalfPlane
 public import HilbertPoints.Hyperplane
