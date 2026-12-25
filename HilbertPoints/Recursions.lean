@@ -5,7 +5,8 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import HilbertPoints.LinearFormula
+public import HilbertPoints.Defs
+import HilbertPoints.LinearFormula
 import TauCeti.Analysis.SpecialFunctions.Beta.Trigonometric
 import AnalysisToolkit.CirclePolynomials.Basic
 
@@ -26,7 +27,7 @@ variable {ι : Type*} [Fintype ι] {p : ℝ}
 
 /-- `∫₀^{π/2} cos^a = √π Γ((a+1)/2) / (2 Γ(a/2+1))` for `a > -1`. -/
 -- Copied from MR4198688, `SchwarzConverse/Binomial.lean` (`integral_cos_rpow`), with `a > -1`.
-private theorem recursions_integral_cos_rpow {a : ℝ} (ha : -1 < a) :
+private theorem integral_cos_rpow_pi_div_two {a : ℝ} (ha : -1 < a) :
     ∫ θ in (0 : ℝ)..(Real.pi / 2), Real.cos θ ^ a =
       1 / 2 * (√Real.pi * Real.Gamma ((a + 1) / 2) / Real.Gamma (a / 2 + 1)) := by
   have h := Complex.integral_sin_cpow_mul_cos_cpow (a := ((1 / 2 : ℝ) : ℂ))
@@ -52,12 +53,12 @@ private theorem recursions_integral_cos_rpow {a : ℝ} (ha : -1 < a) :
   ring
 
 /-- `∫₀^π |cos|^a = 2 ∫₀^{π/2} cos^a` for `a > -1`. -/
-private theorem recursions_integral_abs_cos_rpow {a : ℝ} (ha : -1 < a) :
+private theorem integral_abs_cos_rpow {a : ℝ} (ha : -1 < a) :
     ∫ θ in (0 : ℝ)..Real.pi, |Real.cos θ| ^ a =
       √Real.pi * Real.Gamma ((a + 1) / 2) / Real.Gamma (a / 2 + 1) := by
   have h1 : ∫ θ in (0 : ℝ)..(Real.pi / 2), |Real.cos θ| ^ a =
       1 / 2 * (√Real.pi * Real.Gamma ((a + 1) / 2) / Real.Gamma (a / 2 + 1)) := by
-    rw [← recursions_integral_cos_rpow ha]
+    rw [← integral_cos_rpow_pi_div_two ha]
     refine intervalIntegral.integral_congr fun θ hθ ↦ ?_
     rw [uIcc_of_le (by positivity)] at hθ
     have hc : 0 ≤ Real.cos θ :=
@@ -86,7 +87,8 @@ private theorem recursions_integral_abs_cos_rpow {a : ℝ} (ha : -1 < a) :
   rw [← intervalIntegral.integral_add_adjacent_intervals hi hi2, h2, h1]
   ring
 
-private lemma recursions_one_add_circleMap (θ : ℝ) :
+/-- `1 + e^{iθ} = 2 cos(θ/2) e^{iθ/2}`. -/
+private theorem one_add_circleMap_eq (θ : ℝ) :
     1 + circleMap 0 1 θ = Complex.exp ((θ / 2 : ℝ) * Complex.I) *
       (2 * Real.cos (θ / 2) : ℝ) := by
   have h2 : (((2 * Real.cos (θ / 2) : ℝ)) : ℂ) =
@@ -100,19 +102,19 @@ private lemma recursions_one_add_circleMap (θ : ℝ) :
   · rw [← Complex.exp_zero]; congr 1; ring
 
 /-- `∫_𝕋 |1 + w|^a dm₁ = Γ(a + 1) / Γ(a/2 + 1)²` for `a > -1`. -/
-private theorem recursions_integral_norm_one_add_rpow {a : ℝ} (ha : -1 < a) :
+private theorem integral_norm_one_add_rpow {a : ℝ} (ha : -1 < a) :
     ∫ w : Circle, ‖1 + (w : ℂ)‖ ^ a ∂haarC =
       Real.Gamma (a + 1) / Real.Gamma (a / 2 + 1) ^ 2 := by
   rw [AnalysisToolkit.integral_circle_eq_circleAverage haarC fun w : ℂ ↦ ‖1 + w‖ ^ a,
     Real.circleAverage_def]
   have hn (θ : ℝ) : ‖1 + circleMap 0 1 θ‖ ^ a = 2 ^ a * |Real.cos (θ / 2)| ^ a := by
-    have e := recursions_one_add_circleMap θ
+    have e := one_add_circleMap_eq θ
     rw [e, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
       abs_mul, abs_two, Real.mul_rpow two_pos.le (abs_nonneg _)]
   simp only [hn]
   rw [intervalIntegral.integral_const_mul,
     intervalIntegral.integral_comp_div (fun x ↦ |Real.cos x| ^ a) two_ne_zero, zero_div,
-    mul_div_cancel_left₀ _ two_ne_zero, recursions_integral_abs_cos_rpow ha]
+    mul_div_cancel_left₀ _ two_ne_zero, integral_abs_cos_rpow ha]
   have hd := Real.Gamma_mul_Gamma_add_half ((a + 1) / 2)
   rw [show (a + 1) / 2 + 1 / 2 = a / 2 + 1 by ring, show 2 * ((a + 1) / 2) = a + 1 by ring,
     show 1 - (a + 1) = -a by ring, Real.rpow_neg two_pos.le] at hd
@@ -130,7 +132,7 @@ private theorem recursions_integral_norm_one_add_rpow {a : ℝ} (ha : -1 < a) :
 
 omit [Fintype ι] in
 /-- `z ↦ z_j / z_i`, `i ≠ j`, maps the Haar measure of the torus to that of the circle. -/
-private lemma measurePreserving_mul_inv_apply {ι : Type*} [Countable ι] {i j : ι} (hij : i ≠ j) :
+private theorem measurePreserving_mul_inv_apply {ι : Type*} [Countable ι] {i j : ι} (hij : i ≠ j) :
     MeasurePreserving (fun z : ι → Circle ↦ z j * (z i)⁻¹) (haarT ι) haarC := by
   classical
   let f : (ι → Circle) →* Circle :=
@@ -149,7 +151,7 @@ theorem integral_norm_add_rpow [Finite ι] {a : ℝ} (ha : -1 < a) {i j : ι} (h
   have hf (z : ι → Circle) : f z = z j * (z i)⁻¹ := rfl
   have hmp : MeasurePreserving f (haarT ι) haarC := measurePreserving_mul_inv_apply hij
   have hm : Measurable fun w : Circle ↦ ‖1 + (w : ℂ)‖ ^ a := by fun_prop
-  rw [← recursions_integral_norm_one_add_rpow ha, ← hmp.map_eq,
+  rw [← integral_norm_one_add_rpow ha, ← hmp.map_eq,
     integral_map hmp.measurable.aemeasurable hm.aestronglyMeasurable]
   refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
   have e : (z i : ℂ) + z j = z i * (1 + (f z : ℂ)) := by
@@ -158,7 +160,8 @@ theorem integral_norm_add_rpow [Finite ι] {a : ℝ} (ha : -1 < a) {i j : ι} (h
     field_simp
   simp only [e, norm_mul, Circle.norm_coe, one_mul]
 
-private lemma recursions_mono_const (w : Circle) (α : ι →₀ ℤ) :
+/-- A monomial at a constant point of the torus. -/
+private theorem mono_const (w : Circle) (α : ι →₀ ℤ) :
     mono α (fun _ ↦ w) = ((w ^ ∑ j, α j : Circle) : ℂ) := by
   have h (s : Finset ι) : ∏ j ∈ s, w ^ α j = w ^ ∑ j ∈ s, α j := by
     classical
@@ -188,7 +191,7 @@ theorem coeff_dualFun_sum_eq_zero (p : ℝ) {α : ι →₀ ℤ} (hα : ∑ j, �
       dualFun p (lin 1) ((fun _ ↦ w) * z) * conj (mono α ((fun _ ↦ w) * z)) =
         -(dualFun p (lin 1) z * conj (mono α z)) := by
     have e : (w : ℂ) * conj (mono α fun _ ↦ w) = -1 := by
-      rw [← hwk, recursions_mono_const, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, hk,
+      rw [← hwk, mono_const, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, hk,
         zpow_sub, zpow_one]
     rw [mono_apply_mul, map_mul, dualFun, dualFun, hlin, norm_mul, Circle.norm_coe, one_mul]
     linear_combination (((‖lin 1 z‖ ^ (p - 2) : ℝ) : ℂ) * lin 1 z * conj (mono α z)) * e
@@ -242,110 +245,118 @@ theorem integral_norm_sum_two_rpow {a : ℝ} (ha : -1 < a) :
   simp only [h]
   exact integral_norm_add_rpow ha (by decide)
 
+/-- The frequencies `(k - n, n + 1 - k)` of the row `2n + 1` of Pascal's triangle. -/
+private def pascalFreq (n k : ℕ) : Fin 2 →₀ ℤ :=
+  Finsupp.single 0 (k - n : ℤ) + Finsupp.single 1 (n + 1 - k : ℤ)
+
+/-- The first component of `pascalFreq n k`. -/
+private theorem pascalFreq_apply_zero (n k : ℕ) : pascalFreq n k 0 = (k : ℤ) - n := by
+  simp [pascalFreq]
+
+/-- The frequencies `pascalFreq n k` are distinct. -/
+private theorem pascalFreq_injective (n : ℕ) : Function.Injective (pascalFreq n) := by
+  intro k m h
+  have h0 := DFunLike.congr_fun h 0
+  rw [pascalFreq_apply_zero, pascalFreq_apply_zero] at h0
+  omega
+
+/-- For `p = 2n + 2`, `|ψ|^{2n} ψ = (ζ₁ + ζ₂)^{2n+1} (ζ₁ ζ₂)^{-n}`, expanded by the binomial
+theorem. -/
+private theorem dualFun_lin_two_even (n : ℕ) (z : Fin 2 → Circle) :
+    dualFun (2 * (n + 1)) (lin 1) z =
+      ∑ k ∈ Finset.range (2 * n + 1 + 1), ((2 * n + 1).choose k : ℂ) * mono (pascalFreq n k) z := by
+  have h1 : lin (1 : Fin 2 → ℂ) z = z 0 + z 1 := by simp [lin, linForm, Fin.sum_univ_two]
+  have h0 := Circle.coe_ne_zero (z 0)
+  have h0' := Circle.coe_ne_zero (z 1)
+  have hconj : conj ((z 0 : ℂ) + z 1) = (z 0 + z 1) * (z 0 : ℂ)⁻¹ * (z 1 : ℂ)⁻¹ := by
+    rw [map_add, ← Circle.coe_inv_eq_conj, ← Circle.coe_inv_eq_conj, Circle.coe_inv,
+      Circle.coe_inv]
+    field_simp
+    ring
+  have h2 : dualFun (2 * (n + 1)) (lin 1) z =
+      ((z 0 : ℂ) + z 1) ^ (n + 1) * conj ((z 0 : ℂ) + z 1) ^ n := by
+    rw [dualFun, h1, show (2 * (n + 1) : ℝ) - 2 = (2 * n : ℕ) by push_cast; ring,
+      Real.rpow_natCast, pow_mul, Complex.ofReal_pow, Complex.ofReal_pow,
+      ← Complex.mul_conj', mul_pow]
+    ring
+  have h3 : dualFun (2 * (n + 1)) (lin 1) z =
+      ((z 0 : ℂ) + z 1) ^ (2 * n + 1) * ((z 0 : ℂ)⁻¹ ^ n * (z 1 : ℂ)⁻¹ ^ n) := by
+    rw [h2, hconj, mul_pow, mul_pow, show 2 * n + 1 = (n + 1) + n by ring,
+      pow_add _ (n + 1) n]
+    ring
+  rw [h3, add_pow, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have : k ≤ 2 * n + 1 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  have hm : mono (pascalFreq n k) z = (z 0 : ℂ) ^ k * (z 1 : ℂ) ^ (2 * n + 1 - k) *
+      ((z 0 : ℂ)⁻¹ ^ n * (z 1 : ℂ)⁻¹ ^ n) := by
+    rw [pascalFreq, mono_add, mono_single, mono_single,
+      show (n + 1 - k : ℤ) = ((2 * n + 1 - k : ℕ) : ℤ) - n by omega,
+      zpow_sub₀ h0, zpow_sub₀ h0', zpow_natCast, zpow_natCast, zpow_natCast, zpow_natCast,
+      inv_pow, inv_pow]
+    ring
+  rw [hm]
+  ring
+
 /-- The formula (6.7), for `p = 2n + 2`: the coefficients are those of the row `2n + 1` of Pascal's
 triangle. -/
 theorem eq_6_7 (n j : ℕ) :
     coeff (dualFun (2 * (n + 1)) (lin (1 : Fin 2 → ℂ)))
       (Finsupp.single 0 (n + 1 - j : ℤ) + Finsupp.single 1 (j - n : ℤ)) =
         ((2 * n + 1).choose j : ℂ) := by
+  classical
   set α : Fin 2 →₀ ℤ := Finsupp.single 0 (n + 1 - j : ℤ) + Finsupp.single 1 (j - n : ℤ) with hα
-  set β : ℕ → Fin 2 →₀ ℤ := fun k ↦
-    Finsupp.single 0 (k - n : ℤ) + Finsupp.single 1 (n + 1 - k : ℤ) with hβ
-  have hfun (z : Fin 2 → Circle) : dualFun (2 * (n + 1)) (lin 1) z =
-      ∑ k ∈ Finset.range (2 * n + 1 + 1), ((2 * n + 1).choose k : ℂ) * mono (β k) z := by
-    have h1 : lin (1 : Fin 2 → ℂ) z = z 0 + z 1 := by simp [lin, linForm, Fin.sum_univ_two]
-    have h0 := Circle.coe_ne_zero (z 0)
-    have h0' := Circle.coe_ne_zero (z 1)
-    have hconj : conj ((z 0 : ℂ) + z 1) = (z 0 + z 1) * (z 0 : ℂ)⁻¹ * (z 1 : ℂ)⁻¹ := by
-      rw [map_add, ← Circle.coe_inv_eq_conj, ← Circle.coe_inv_eq_conj, Circle.coe_inv,
-        Circle.coe_inv]
-      field_simp
-      ring
-    have h2 : dualFun (2 * (n + 1)) (lin 1) z =
-        ((z 0 : ℂ) + z 1) ^ (n + 1) * conj ((z 0 : ℂ) + z 1) ^ n := by
-      rw [dualFun, h1, show (2 * (n + 1) : ℝ) - 2 = (2 * n : ℕ) by push_cast; ring,
-        Real.rpow_natCast, pow_mul, Complex.ofReal_pow, Complex.ofReal_pow,
-        ← Complex.mul_conj', mul_pow]
-      ring
-    have h3 : dualFun (2 * (n + 1)) (lin 1) z =
-        ((z 0 : ℂ) + z 1) ^ (2 * n + 1) * ((z 0 : ℂ)⁻¹ ^ n * (z 1 : ℂ)⁻¹ ^ n) := by
-      rw [h2, hconj, mul_pow, mul_pow, show 2 * n + 1 = (n + 1) + n by ring,
-        pow_add _ (n + 1) n]
-      ring
-    rw [h3, add_pow, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have : k ≤ 2 * n + 1 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-    have hm : mono (β k) z = (z 0 : ℂ) ^ k * (z 1 : ℂ) ^ (2 * n + 1 - k) *
-        ((z 0 : ℂ)⁻¹ ^ n * (z 1 : ℂ)⁻¹ ^ n) := by
-      rw [hβ, mono_add, mono_single, mono_single,
-        show (n + 1 - k : ℤ) = ((2 * n + 1 - k : ℕ) : ℤ) - n by omega,
-        zpow_sub₀ h0, zpow_sub₀ h0', zpow_natCast, zpow_natCast, zpow_natCast, zpow_natCast,
-        inv_pow, inv_pow]
-      ring
-    rw [hm]
-    ring
-  have hβα (k : ℕ) (hj : j ≤ 2 * n + 1) : β k - α = 0 ↔ k = 2 * n + 1 - j := by
-    rw [sub_eq_zero]
-    constructor
-    · intro h
-      have := DFunLike.congr_fun h 0
-      simp [hα, hβ] at this
-      omega
-    · intro h
-      simp only [hα, hβ]
-      congr 2 <;> omega
-  have hcoeff : coeff (dualFun (2 * (n + 1)) (lin (1 : Fin 2 → ℂ))) α =
-      ∑ k ∈ Finset.range (2 * n + 1 + 1),
-        ((2 * n + 1).choose k : ℂ) * if β k - α = 0 then 1 else 0 := by
-    have hi (k : ℕ) : Integrable (fun z ↦ ((2 * n + 1).choose k : ℂ) * mono (β k - α) z)
-        (haarT (Fin 2)) := by
-      refine (Integrable.of_bound ?_ 1 (Eventually.of_forall fun z ↦ ?_)).const_mul _
-      · have : Continuous fun z : Fin 2 → Circle ↦ mono (β k - α) z := by
-          unfold mono Finsupp.prod
-          exact continuous_finsetProd _ fun i _ ↦
-            (continuous_subtypeVal.comp (continuous_apply i)).zpow₀ _
-              fun _ ↦ Or.inl (Circle.coe_ne_zero _)
-        exact this.aestronglyMeasurable
-      · simp [mono, Finsupp.prod, norm_prod]
-    simp only [← integral_mono, ← integral_const_mul]
-    rw [← integral_finsetSum _ fun k _ ↦ hi k, coeff]
-    refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-    simp only [hfun, Finset.sum_mul, mono_sub, mul_assoc]
-  rw [hcoeff]
+  set c : (Fin 2 →₀ ℤ) →₀ ℂ := ∑ k ∈ Finset.range (2 * n + 1 + 1),
+    Finsupp.single (pascalFreq n k) ((2 * n + 1).choose k : ℂ) with hc
+  have hfun : dualFun (2 * (n + 1)) (lin 1) = trigPoly c := by
+    funext z
+    rw [dualFun_lin_two_even, hc, trigPoly_sum]
+    simp only [trigPoly_single]
+  have hα0 : α 0 = (n + 1 - j : ℤ) := by simp [hα]
+  rw [hfun, coeff_trigPoly, hc, Finsupp.finsetSum_apply]
   rcases le_or_gt j (2 * n + 1) with hj | hj
-  · rw [Finset.sum_eq_single (2 * n + 1 - j)]
-    · rw [ite_eq_left ((hβα _ hj).2 rfl), mul_one,
-        Nat.choose_symm hj]
+  · have e : pascalFreq n (2 * n + 1 - j) = α := by
+      rw [pascalFreq, hα]
+      congr 2 <;> omega
+    rw [Finset.sum_eq_single (2 * n + 1 - j), ← e, Finsupp.single_eq_same, Nat.choose_symm hj]
     · intro k _ hne
-      rw [ite_eq_right (mt (hβα k hj).1 hne), mul_zero]
+      exact Finsupp.single_eq_of_ne' (e ▸ (pascalFreq_injective n).ne hne)
     · exact fun h ↦ (h (Finset.mem_range.2 (by omega))).elim
   · rw [Nat.choose_eq_zero_of_lt hj, Nat.cast_zero]
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    rw [ite_eq_right, mul_zero]
-    intro h
-    have := DFunLike.congr_fun (sub_eq_zero.1 h) 0
-    simp [hα, hβ] at this
+    refine Finset.sum_eq_zero fun k _ ↦ Finsupp.single_eq_of_ne' fun h ↦ ?_
+    have h0 := DFunLike.congr_fun h 0
+    rw [pascalFreq_apply_zero, hα0] at h0
     omega
 
+/-- `θ ↦ (2 cos(θ/2))^{p-1}` is continuous for `p ≥ 1`. -/
+private theorem continuous_two_cos_rpow {p : ℝ} (hp : 1 ≤ p) :
+    Continuous fun θ : ℝ ↦ (2 * Real.cos (θ / 2)) ^ (p - 1) :=
+  (by fun_prop : Continuous fun θ : ℝ ↦ 2 * Real.cos (θ / 2)).rpow_const
+    fun _ ↦ Or.inr (by linarith)
+
+/-- An integral over a period of a function on the circle, moved to `[-π, π]`. -/
+private theorem intervalIntegral_comp_circleMap_neg_pi {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (g : ℂ → E) :
+    ∫ θ in (0 : ℝ)..(2 * Real.pi), g (circleMap 0 1 θ) =
+      ∫ θ in (-Real.pi)..Real.pi, g (circleMap 0 1 θ) := by
+  have h := ((periodic_circleMap 0 1).comp g).intervalIntegral_add_eq 0 (-Real.pi)
+  rwa [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring] at h
+
 /-- The integrand of Cauchy's beta integral for the coefficient of `ζ₁^{1-k} ζ₂^k`. -/
-private abbrev recursions_beta (p : ℝ) (k : ℤ) (θ : ℝ) : ℝ :=
+private abbrev betaIntegrand (p : ℝ) (k : ℤ) (θ : ℝ) : ℝ :=
   (2 * Real.cos (θ / 2)) ^ (p - 1) * Real.cos ((k - 1 / 2) * θ)
 
-private lemma continuous_recursions_beta {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
-    Continuous (recursions_beta p k) := by
-  unfold recursions_beta
-  have : Continuous fun θ : ℝ ↦ (2 * Real.cos (θ / 2)) ^ (p - 1) :=
-    (by fun_prop : Continuous fun θ : ℝ ↦ 2 * Real.cos (θ / 2)).rpow_const
-      fun _ ↦ Or.inr (by linarith)
-  exact this.mul (by fun_prop)
+private theorem continuous_betaIntegrand {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
+    Continuous (betaIntegrand p k) := by
+  unfold betaIntegrand
+  exact (continuous_two_cos_rpow hp).mul (by fun_prop)
 
 /-- The integration by parts that gives the recursion for the integrals. -/
-private lemma recursions_beta_rec {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
-    (p / 2 + k) * ∫ θ in (-Real.pi)..Real.pi, recursions_beta p (k + 1) θ =
-      (p / 2 - k) * ∫ θ in (-Real.pi)..Real.pi, recursions_beta p k θ := by
+private theorem betaIntegrand_integral_rec {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
+    (p / 2 + k) * ∫ θ in (-Real.pi)..Real.pi, betaIntegrand p (k + 1) θ =
+      (p / 2 - k) * ∫ θ in (-Real.pi)..Real.pi, betaIntegrand p k θ := by
   have hd (θ : ℝ) (hθ : θ ∈ uIcc (-Real.pi) Real.pi) :
       HasDerivAt (fun t ↦ (2 * Real.cos (t / 2)) ^ p * Real.sin (k * t))
-        ((k - p / 2) * recursions_beta p k θ + (k + p / 2) * recursions_beta p (k + 1) θ) θ := by
+        ((k - p / 2) * betaIntegrand p k θ + (k + p / 2) * betaIntegrand p (k + 1) θ) θ := by
     rw [uIcc_of_le (by linarith [Real.pi_pos])] at hθ
     have hc : 0 ≤ 2 * Real.cos (θ / 2) := mul_nonneg two_pos.le
       (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], by linarith [hθ.2]⟩)
@@ -358,17 +369,16 @@ private lemma recursions_beta_rec {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
     refine ((h1.rpow_const (p := p) (Or.inr hp)).mul h2).congr_deriv ?_
     have e : (2 * Real.cos (θ / 2)) ^ p =
         (2 * Real.cos (θ / 2)) ^ (p - 1) * (2 * Real.cos (θ / 2)) := by
-      conv_rhs => arg 2; rw [← Real.rpow_one (2 * Real.cos (θ / 2))]
-      rw [← Real.rpow_add_of_nonneg hc (by linarith) one_pos.le, sub_add_cancel]
+      rw [← Real.rpow_add_one' hc (by linarith), sub_add_cancel]
     have e1 : Real.cos ((k - 1 / 2) * θ) = Real.cos (k * θ) * Real.cos (θ / 2) +
         Real.sin (k * θ) * Real.sin (θ / 2) := by
       rw [← Real.cos_sub]; congr 1; ring
     have e2 : Real.cos (((k + 1 : ℤ) - 1 / 2) * θ) = Real.cos (k * θ) * Real.cos (θ / 2) -
         Real.sin (k * θ) * Real.sin (θ / 2) := by
       rw [← Real.cos_add]; congr 1; push_cast; ring
-    simp only [recursions_beta, e, e1, e2]
+    simp only [betaIntegrand, e, e1, e2]
     ring
-  have hi (j : ℤ) := (continuous_recursions_beta hp j).intervalIntegrable
+  have hi (j : ℤ) := (continuous_betaIntegrand hp j).intervalIntegrable
     (μ := volume) (-Real.pi) Real.pi
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt hd
     (((hi k).const_mul _).add ((hi (k + 1)).const_mul _))
@@ -380,7 +390,7 @@ private lemma recursions_beta_rec {p : ℝ} (hp : 1 ≤ p) (k : ℤ) :
   linear_combination h
 
 /-- The coefficient of `ζ₁^{1-k} ζ₂^k` is an integral on the circle. -/
-private lemma recursions_coeff_eq_circle {p : ℝ} {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :
+private theorem coeff_dualFun_lin_two_eq_circle {p : ℝ} {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :
     coeff (dualFun p (lin 1)) α = ∫ w : Circle,
       ((‖1 + (w : ℂ)‖ ^ (p - 2) : ℝ) : ℂ) * (1 + w) * (w : ℂ) ^ (-α 1) ∂haarC := by
   let f : (Fin 2 → Circle) → Circle := fun z ↦ z 1 * (z 0)⁻¹
@@ -411,16 +421,16 @@ private lemma recursions_coeff_eq_circle {p : ℝ} {α : Fin 2 →₀ ℤ} (hα 
   simp only [dualFun, hlin, hmono, norm_mul, Circle.norm_coe, one_mul]
   field_simp
 
-private lemma recursions_circle_value (p : ℝ) (k : ℤ) {θ : ℝ} (h1 : -Real.pi < θ)
+private theorem dualFun_circle_eq_betaIntegrand (p : ℝ) (k : ℤ) {θ : ℝ} (h1 : -Real.pi < θ)
     (h2 : θ < Real.pi) :
     ((‖1 + circleMap 0 1 θ‖ ^ (p - 2) : ℝ) : ℂ) * (1 + circleMap 0 1 θ) *
         circleMap 0 1 θ ^ (-k) =
-      (recursions_beta p k θ : ℂ) -
+      (betaIntegrand p k θ : ℂ) -
         (((2 * Real.cos (θ / 2)) ^ (p - 1) * Real.sin ((k - 1 / 2) * θ) : ℝ) : ℂ) *
           Complex.I := by
   have hc : 0 < 2 * Real.cos (θ / 2) := mul_pos two_pos
     (Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩)
-  have e := recursions_one_add_circleMap θ
+  have e := one_add_circleMap_eq θ
   have hn : ‖1 + circleMap 0 1 θ‖ = 2 * Real.cos (θ / 2) := by
     rw [e, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_of_nonneg hc.le]
   have hr : (2 * Real.cos (θ / 2)) ^ (p - 1) =
@@ -437,33 +447,25 @@ private lemma recursions_circle_value (p : ℝ) (k : ℤ) {θ : ℝ} (h1 : -Real
     rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg,
       Real.sin_neg, Complex.ofReal_neg]
     ring
-  rw [hn, e, recursions_beta]
+  rw [hn, e, betaIntegrand]
   rw [show ∀ a b c d : ℂ, a * (b * c) * d = (a * c) * (b * d) by intros; ring, hexp, hcs,
     ← Complex.ofReal_mul, ← hr]
   push_cast
   ring
 
-private lemma recursions_coeff_eq_beta {p : ℝ} (hp : 1 ≤ p) {α : Fin 2 →₀ ℤ}
+private theorem coeff_dualFun_lin_two_eq_integral {p : ℝ} (hp : 1 ≤ p) {α : Fin 2 →₀ ℤ}
     (hα : α 0 + α 1 = 1) :
     coeff (dualFun p (lin 1)) α =
-      (((2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, recursions_beta p (α 1) θ : ℝ) : ℂ) := by
+      (((2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, betaIntegrand p (α 1) θ : ℝ) : ℂ) := by
   set k := α 1 with hk
   let g : ℂ → ℂ := fun w ↦ ((‖1 + w‖ ^ (p - 2) : ℝ) : ℂ) * (1 + w) * w ^ (-k)
-  rw [recursions_coeff_eq_circle hα, ← hk]
+  rw [coeff_dualFun_lin_two_eq_circle hα, ← hk]
   change ∫ w : Circle, g w ∂haarC = _
   rw [AnalysisToolkit.integral_circle_eq_circleAverage haarC g, Real.circleAverage_def]
-  have hper := (periodic_circleMap 0 1).comp g
-  have hshift := hper.intervalIntegral_add_eq 0 (-Real.pi)
-  rw [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift
-  simp only [Function.comp_def] at hshift
-  rw [hshift, Complex.ofReal_mul, Complex.real_smul]
+  rw [intervalIntegral_comp_circleMap_neg_pi g, Complex.ofReal_mul, Complex.real_smul]
   congr 1
   let s : ℝ → ℝ := fun θ ↦ (2 * Real.cos (θ / 2)) ^ (p - 1) * Real.sin ((k - 1 / 2) * θ)
-  have hs : Continuous s := by
-    have : Continuous fun θ : ℝ ↦ (2 * Real.cos (θ / 2)) ^ (p - 1) :=
-      (by fun_prop : Continuous fun θ : ℝ ↦ 2 * Real.cos (θ / 2)).rpow_const
-        fun _ ↦ Or.inr (by linarith)
-    exact this.mul (by fun_prop)
+  have hs : Continuous s := (continuous_two_cos_rpow hp).mul (by fun_prop)
   have hodd : ∫ θ in (-Real.pi)..Real.pi, s θ = 0 := by
     have h := intervalIntegral.integral_comp_neg (a := -Real.pi) (b := Real.pi) s
     have e : (fun θ ↦ s (-θ)) = fun θ ↦ -s θ := by
@@ -472,46 +474,42 @@ private lemma recursions_coeff_eq_beta {p : ℝ} (hp : 1 ≤ p) {α : Fin 2 →�
     rw [e, intervalIntegral.integral_neg, neg_neg] at h
     linarith
   have hae : ∀ᵐ θ : ℝ, θ ∈ uIoc (-Real.pi) Real.pi → g (circleMap 0 1 θ) =
-      (recursions_beta p k θ : ℂ) - (s θ : ℂ) * Complex.I := by
+      (betaIntegrand p k θ : ℂ) - (s θ : ℂ) * Complex.I := by
     filter_upwards [Measure.ae_ne volume Real.pi] with θ hne hθ
     rw [uIoc_of_le (by linarith [Real.pi_pos])] at hθ
     have hθ' : θ < Real.pi := lt_of_le_of_ne hθ.2 hne
-    exact recursions_circle_value p k hθ.1 hθ'
+    exact dualFun_circle_eq_betaIntegrand p k hθ.1 hθ'
   rw [intervalIntegral.integral_congr_ae hae, intervalIntegral.integral_sub,
     intervalIntegral.integral_mul_const, intervalIntegral.integral_ofReal,
     intervalIntegral.integral_ofReal, hodd, Complex.ofReal_zero, zero_mul, sub_zero]
-  · exact (Complex.continuous_ofReal.comp (continuous_recursions_beta hp k)).intervalIntegrable
+  · exact (Complex.continuous_ofReal.comp (continuous_betaIntegrand hp k)).intervalIntegrable
       _ _
   · exact ((Complex.continuous_ofReal.comp hs).mul continuous_const).intervalIntegrable _ _
 
 /-- The first coefficient, `k = 1`. -/
-private lemma recursions_beta_one {p : ℝ} (hp : 1 ≤ p) :
-    (2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, recursions_beta p 1 θ =
+private theorem integral_betaIntegrand_one {p : ℝ} (hp : 1 ≤ p) :
+    (2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, betaIntegrand p 1 θ =
       Real.Gamma p / (Real.Gamma (p / 2 + (1 - 1 : ℤ)) * Real.Gamma (p / 2 + (1 : ℤ))) := by
-  have h := recursions_integral_norm_one_add_rpow (a := p) (by linarith)
+  have h := integral_norm_one_add_rpow (a := p) (by linarith)
   rw [AnalysisToolkit.integral_circle_eq_circleAverage haarC fun w : ℂ ↦ ‖1 + w‖ ^ p,
     Real.circleAverage_def] at h
-  have hper := (periodic_circleMap 0 1).comp fun w : ℂ ↦ ‖1 + w‖ ^ p
-  have hshift := hper.intervalIntegral_add_eq 0 (-Real.pi)
-  rw [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift
-  simp only [Function.comp_def] at hshift
   have hcongr : ∫ θ in (-Real.pi)..Real.pi, ‖1 + circleMap 0 1 θ‖ ^ p =
-      ∫ θ in (-Real.pi)..Real.pi, 2 * recursions_beta p 1 θ := by
+      ∫ θ in (-Real.pi)..Real.pi, 2 * betaIntegrand p 1 θ := by
     refine intervalIntegral.integral_congr fun θ hθ ↦ ?_
     rw [uIcc_of_le (by linarith [Real.pi_pos])] at hθ
     have hc : 0 ≤ 2 * Real.cos (θ / 2) := mul_nonneg two_pos.le
       (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], by linarith [hθ.2]⟩)
     have e : (2 * Real.cos (θ / 2)) ^ p =
         (2 * Real.cos (θ / 2)) ^ (p - 1) * (2 * Real.cos (θ / 2)) := by
-      conv_rhs => arg 2; rw [← Real.rpow_one (2 * Real.cos (θ / 2))]
-      rw [← Real.rpow_add_of_nonneg hc (by linarith) one_pos.le, sub_add_cancel]
+      rw [← Real.rpow_add_one' hc (by linarith), sub_add_cancel]
     have e1 : Real.cos (((1 : ℤ) - 1 / 2) * θ) = Real.cos (θ / 2) := by
       congr 1; push_cast; ring
-    simp only [recursions_beta, e1]
-    rw [recursions_one_add_circleMap, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul,
+    simp only [betaIntegrand, e1]
+    rw [one_add_circleMap_eq, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul,
       Complex.norm_of_nonneg hc, e]
     ring
-  rw [hshift, hcongr, intervalIntegral.integral_const_mul, smul_eq_mul] at h
+  rw [intervalIntegral_comp_circleMap_neg_pi fun w : ℂ ↦ ‖1 + w‖ ^ p, hcongr,
+    intervalIntegral.integral_const_mul, smul_eq_mul] at h
   have hp2 : p / 2 ≠ 0 := by linarith
   have h1 : (p / 2 + ((1 - 1 : ℤ) : ℝ)) = p / 2 := by simp
   have h2 : (p / 2 + ((1 : ℤ) : ℝ)) = p / 2 + 1 := by simp
@@ -529,27 +527,27 @@ theorem eq_6_6 (hp : 1 ≤ p) {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :
     coeff (dualFun p (lin 1)) α =
       ((Real.Gamma p / (Real.Gamma (p / 2 + α 0) * Real.Gamma (p / 2 + α 1)) : ℝ) : ℂ) := by
   set b : ℤ → ℝ := fun k ↦
-    (2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, recursions_beta p k θ with hb
+    (2 * Real.pi)⁻¹ * ∫ θ in (-Real.pi)..Real.pi, betaIntegrand p k θ with hb
   set t : ℤ → ℝ := fun k ↦
     Real.Gamma p / (Real.Gamma (p / 2 + (1 - k : ℤ)) * Real.Gamma (p / 2 + k)) with ht
   have hsymm (k : ℤ) : b (1 - k) = b k := by
-    have : recursions_beta p (1 - k) = recursions_beta p k := by
+    have : betaIntegrand p (1 - k) = betaIntegrand p k := by
       funext θ
-      rw [recursions_beta, recursions_beta, ← Real.cos_neg ((k - 1 / 2) * θ)]
+      rw [betaIntegrand, betaIntegrand, ← Real.cos_neg ((k - 1 / 2) * θ)]
       congr 2
       push_cast
       ring
     simp only [hb, this]
   have htsymm (k : ℤ) : t (1 - k) = t k := by
     simp only [ht, sub_sub_cancel, mul_comm]
-  have hbase : b 1 = t 1 := recursions_beta_one hp
+  have hbase : b 1 = t 1 := integral_betaIntegrand_one hp
   have hstep (k : ℤ) (hk : 1 ≤ k) (ih : b k = t k) : b (k + 1) = t (k + 1) := by
     have hpk : (0 : ℝ) < p / 2 + k := by
       have : (1 : ℝ) ≤ k := by exact_mod_cast hk
       linarith
     have hrec : (p / 2 + k) * b (k + 1) = (p / 2 - k) * b k := by
       simp only [hb]
-      linear_combination (2 * Real.pi)⁻¹ * recursions_beta_rec hp k
+      linear_combination (2 * Real.pi)⁻¹ * betaIntegrand_integral_rec hp k
     have htrec : (p / 2 + k) * t (k + 1) = (p / 2 - k) * t k := by
       have h1 : Real.Gamma (p / 2 + (k + 1 : ℤ)) = (p / 2 + k) * Real.Gamma (p / 2 + k) := by
         rw [← Real.Gamma_add_one hpk.ne']
@@ -578,7 +576,7 @@ theorem eq_6_6 (hp : 1 ≤ p) {α : Fin 2 →₀ ℤ} (hα : α 0 + α 1 = 1) :
     · exact hpos k hk
     · rw [← hsymm, ← htsymm]
       exact hpos _ (by omega)
-  rw [recursions_coeff_eq_beta hp hα, show α 0 = 1 - α 1 by omega]
+  rw [coeff_dualFun_lin_two_eq_integral hp hα, show α 0 = 1 - α 1 by omega]
   exact congrArg _ (hall (α 1))
 
 end HilbertPoints

@@ -38,18 +38,8 @@ private theorem integral_areaD_pow_mul_conj_pow_ne {a b : ℕ} (h : a ≠ b) (g 
       rw [← Circle.coe_zpow, e, Circle.coe_exp, Complex.exp_pi_mul_I]
     rwa [zpow_sub₀ (Circle.coe_ne_zero u), zpow_natCast, zpow_natCast, div_eq_mul_inv,
       ← inv_pow, Complex.inv_eq_conj (Circle.norm_coe u)] at e'
-  have hmp : MeasurePreserving (fun w : ℂ ↦ (u : ℂ) * w) areaD areaD := by
-    have h0 : MeasurePreserving (fun w : ℂ ↦ (u : ℂ) * w) volume volume :=
-      (rotation u).measurePreserving
-    have h1 := h0.restrict_preimage (measurableSet_ball (x := (0 : ℂ)) (ε := 1))
-    have e : (fun w : ℂ ↦ (u : ℂ) * w) ⁻¹' Metric.ball 0 1 = Metric.ball 0 1 := by
-      ext w
-      simp
-    rw [e] at h1
-    exact h1.smul_measure _
-  have hemb : MeasurableEmbedding fun w : ℂ ↦ (u : ℂ) * w :=
-    (Homeomorph.mulLeft₀ (u : ℂ) (Circle.coe_ne_zero u)).measurableEmbedding
-  have key := hmp.integral_comp hemb fun w ↦ w ^ a * conj w ^ b * (g ‖w‖ : ℂ)
+  have key := (measurePreserving_rotation_areaD u).integral_comp (measurableEmbedding_rotation u)
+    fun w ↦ w ^ a * conj w ^ b * (g ‖w‖ : ℂ)
   have e : ∀ w : ℂ, ((u : ℂ) * w) ^ a * conj ((u : ℂ) * w) ^ b * (g ‖(u : ℂ) * w‖ : ℂ) =
       -(w ^ a * conj w ^ b * (g ‖w‖ : ℂ)) := by
     intro w
@@ -57,6 +47,13 @@ private theorem integral_areaD_pow_mul_conj_pow_ne {a b : ℕ} (h : a ≠ b) (g 
     linear_combination (w ^ a * conj w ^ b * (g ‖w‖ : ℂ)) * hu1
   simp only [e, integral_neg] at key
   linear_combination -(1 / 2 : ℂ) * key
+
+/-- A continuous function is integrable on the disc. -/
+private theorem integrable_areaD_of_continuous {E : Type*} [NormedAddCommGroup E] {g : ℂ → E}
+    (hg : Continuous g) : Integrable g areaD :=
+  ((hg.continuousOn.integrableOn_compact (isCompact_closedBall (0 : ℂ) 1)).mono_set
+    Metric.ball_subset_closedBall).smul_measure
+    (ENNReal.inv_ne_top.2 (by simpa using Real.pi_pos))
 
 /-- The integrals `∫_𝔻 |w|^{2a} g(|w|) dA(w)` in polar coordinates. -/
 private theorem integral_areaD_pow_mul_conj_pow_self (a : ℕ) {g : ℝ → ℝ} (hg : Continuous g) :
@@ -66,11 +63,8 @@ private theorem integral_areaD_pow_mul_conj_pow_self (a : ℕ) {g : ℝ → ℝ}
     rw [← mul_pow, Complex.mul_conj', ← pow_mul]
     push_cast
     ring
-  have hint : Integrable (fun w : ℂ ↦ ‖w‖ ^ (2 * a) * g ‖w‖) areaD := by
-    have hK : IntegrableOn (fun w : ℂ ↦ ‖w‖ ^ (2 * a) * g ‖w‖) (Metric.closedBall 0 1) :=
-      (Continuous.continuousOn (by fun_prop)).integrableOn_compact (isCompact_closedBall _ _)
-    exact (hK.mono_set Metric.ball_subset_closedBall).smul_measure
-      (ENNReal.inv_ne_top.2 (by simpa using Real.pi_pos))
+  have hint : Integrable (fun w : ℂ ↦ ‖w‖ ^ (2 * a) * g ‖w‖) areaD :=
+    integrable_areaD_of_continuous (by fun_prop)
   simp only [e]
   rw [integral_complex_ofReal, integral_areaD hint]
   refine congrArg _ (intervalIntegral.integral_congr fun r hr ↦ ?_)
@@ -117,6 +111,7 @@ private theorem integral_radial_weight (a : ℕ) :
 /-- The radial weights of the three discs in (6.4). -/
 private def radialWeight : Fin 3 → ℝ → ℝ := ![fun _ ↦ 1, fun _ ↦ 1, fun r ↦ 3 * (1 - r ^ 2) ^ 2]
 
+/-- The radial weights are continuous. -/
 private theorem continuous_radialWeight (i : Fin 3) : Continuous (radialWeight i) := by
   fin_cases i
   · exact continuous_const
@@ -131,14 +126,10 @@ private theorem integrable_prod_radialWeight (α β : Fin 3 → ℕ) :
       (Measure.pi fun _ ↦ areaD) := by
   refine Integrable.fintype_prod (f := fun i (z : ℂ) ↦
     z ^ α i * conj z ^ β i * (radialWeight i ‖z‖ : ℂ)) fun i ↦ ?_
-  have hc : Continuous fun z : ℂ ↦ z ^ α i * conj z ^ β i * (radialWeight i ‖z‖ : ℂ) := by
-    have := continuous_radialWeight i
-    exact ((continuous_id.pow _).mul (Complex.continuous_conj.pow _)).mul
-      (Complex.continuous_ofReal.comp (this.comp continuous_norm))
-  have hK := hc.continuousOn.integrableOn_compact (μ := volume)
-    (isCompact_closedBall (0 : ℂ) 1)
-  exact (hK.mono_set Metric.ball_subset_closedBall).smul_measure
-    (ENNReal.inv_ne_top.2 (by simpa using Real.pi_pos))
+  have := continuous_radialWeight i
+  exact integrable_areaD_of_continuous (((continuous_id.pow _).mul
+    (Complex.continuous_conj.pow _)).mul
+    (Complex.continuous_ofReal.comp (this.comp continuous_norm)))
 
 /-- Orthogonality of the monomials in the polydisc with the weight of (6.4). -/
 private theorem integral_prod_radialWeight (α β : Fin 3 → ℕ) :
@@ -176,7 +167,7 @@ theorem integral_areaD_norm_sum_pow (k : ℕ) :
       ∑ γ ∈ Finset.piAntidiag (Finset.univ : Finset (Fin 3)) k,
         (Nat.multinomial Finset.univ γ : ℝ) ^ 2 *
           (6 / ((γ 0 + 1) * (γ 1 + 1) * (γ 2 + 1) * (γ 2 + 2) * (γ 2 + 3))) := by
-  set S := Finset.piAntidiag (Finset.univ : Finset (Fin 3)) k 
+  set S := Finset.piAntidiag (Finset.univ : Finset (Fin 3)) k
   set M : (Fin 3 → ℕ) → ℂ := fun α ↦ (Nat.multinomial Finset.univ α : ℂ) with hM
   have e (w : Fin 3 → ℂ) :
       ((‖w 0 + w 1 + w 2‖ ^ (2 * k) * (3 * (1 - ‖w 2‖ ^ 2) ^ 2) : ℝ) : ℂ) =
@@ -217,7 +208,8 @@ theorem integral_areaD_norm_sum_pow (k : ℕ) :
 
 /-! ### The integrability of `|ζ₁ + ζ₂ + ζ₃|^{-1/2}` -/
 
-private theorem rpow_neg_half_anti {a b : ℝ≥0∞} (h : a ≤ b) :
+/-- `x ↦ x^{-1/2}` is antitone on `[0, ∞]`. -/
+private theorem rpow_neg_half_le_rpow_neg_half {a b : ℝ≥0∞} (h : a ≤ b) :
     b ^ (-(1 / 2) : ℝ) ≤ a ^ (-(1 / 2) : ℝ) := by
   rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
   exact ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow h (by norm_num))
@@ -235,6 +227,7 @@ private theorem integrableOn_abs_rpow_neg_half :
     simpa only [abs_neg, neg_zero] using h
   exact (intervalIntegrable_iff_integrableOn_Icc_of_le (by norm_num)).1 (h2.trans h1)
 
+/-- `|Im w|^{-1/2}` is integrable on the disc. -/
 private theorem lintegral_areaD_im_rpow_lt_top :
     ∫⁻ w : ℂ, (ENNReal.ofReal |w.im|) ^ (-(1 / 2) : ℝ) ∂areaD < ∞ := by
   set f : ℝ → ℝ≥0∞ := fun y ↦ (ENNReal.ofReal |y|) ^ (-(1 / 2) : ℝ)
@@ -276,7 +269,7 @@ private theorem lintegral_haarC_im_rpow_lt_top :
   have h2 : ∫⁻ r in Ioc (0 : ℝ) 1, I * ENNReal.ofReal (2 * r) < ∞ := by
     refine lt_of_le_of_lt (setLIntegral_mono' measurableSet_Ioc fun r hr ↦ ?_) h
     refine mul_le_mul' (lintegral_mono fun z ↦ ?_) le_rfl
-    refine rpow_neg_half_anti (ENNReal.ofReal_le_ofReal ?_)
+    refine rpow_neg_half_le_rpow_neg_half (ENNReal.ofReal_le_ofReal ?_)
     rw [Complex.im_ofReal_mul, abs_mul, abs_of_pos hr.1]
     exact mul_le_of_le_one_left (abs_nonneg _) hr.2
   rw [lintegral_const_mul _ (by fun_prop)] at h2
@@ -297,9 +290,6 @@ private theorem lintegral_haarC_im_rpow_lt_top :
 private theorem lintegral_haarC_norm_add_rpow_le (c : ℂ) :
     ∫⁻ z : Circle, ENNReal.ofReal (‖(z : ℂ) + c‖ ^ (-(1 / 2) : ℝ)) ∂haarC ≤
       ∫⁻ z : Circle, (ENNReal.ofReal |(z : ℂ).im|) ^ (-(1 / 2) : ℝ) ∂haarC := by
-  have : haarC.IsHaarMeasure := by
-    unfold haarC
-    infer_instance
   set u : Circle := Circle.exp c.arg with hu
   have hc : c = ‖c‖ * u := by
     rw [hu, Circle.coe_exp]
@@ -317,7 +307,19 @@ private theorem lintegral_haarC_norm_add_rpow_le (c : ℂ) :
   · rw [← h, Real.zero_rpow (by norm_num), ENNReal.ofReal_zero]
     exact zero_le
   · rw [← ENNReal.ofReal_rpow_of_pos h]
-    exact rpow_neg_half_anti (ENNReal.ofReal_le_ofReal h1)
+    exact rpow_neg_half_le_rpow_neg_half (ENNReal.ofReal_le_ofReal h1)
+
+/-- The integral on a product of three copies of a space as an iterated integral, the first
+variable inside. -/
+theorem lintegral_pi_fin_three {X : Type*} [MeasurableSpace X] (μ : Measure X) [SigmaFinite μ]
+    {F : (Fin 3 → X) → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ w, F w ∂(Measure.pi fun _ ↦ μ) =
+      ∫⁻ y, ∫⁻ x, F (Fin.cons x y) ∂μ ∂(Measure.pi fun _ : Fin 2 ↦ μ) := by
+  have hmp : MeasurePreserving (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 ↦ X) 0).symm
+      (μ.prod (Measure.pi fun _ : Fin 2 ↦ μ)) (Measure.pi fun _ : Fin 3 ↦ μ) :=
+    (measurePreserving_piFinSuccAbove (fun _ : Fin 3 ↦ μ) 0).symm _
+  rw [← hmp.lintegral_comp hF, lintegral_prod_symm _ (by fun_prop)]
+  simp
 
 /-- `|ζ₁ + ζ₂ + ζ₃|^{-1/2}` is integrable on `𝕋³`. -/
 theorem integrable_norm_add_three_rpow_neg_half :
@@ -328,26 +330,10 @@ theorem integrable_norm_add_three_rpow_neg_half :
     Measurable.pow_const (Continuous.measurable (by fun_prop)) _
   refine ⟨hm.aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun w ↦ Real.rpow_nonneg (norm_nonneg _) _)]
-  have hC : IsProbabilityMeasure haarC := ⟨by
-    rw [haarC, ← TopologicalSpace.PositiveCompacts.coe_top]
-    exact Measure.haarMeasure_self⟩
   have hT : haarT (Fin 3) = Measure.pi fun _ ↦ haarC := haarT_eq_pi (Fin 3)
-  rw [hT]
-  set e := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 ↦ Circle) 0).symm with he
-  have hmp : MeasurePreserving e (haarC.prod (Measure.pi fun _ : Fin 2 ↦ haarC))
-      (Measure.pi fun _ : Fin 3 ↦ haarC) :=
-    (measurePreserving_piFinSuccAbove (fun _ : Fin 3 ↦ haarC) 0).symm _
-  have hG := hm.ennreal_ofReal
-  rw [← hmp.lintegral_comp hG]
-  have hval (x : Circle × (Fin 2 → Circle)) :
-      (e x 0 : ℂ) + e x 1 + e x 2 = x.1 + ((x.2 0 : ℂ) + x.2 1) := by
-    have h0 : e x 0 = x.1 := by simp [he]
-    have h1 : e x 1 = x.2 0 := by simp [he]
-    have h2 : e x 2 = x.2 1 := by simp [he]; rfl
-    rw [h0, h1, h2, add_assoc]
-  simp only [hval]
-  rw [lintegral_prod_symm _ (by fun_prop)]
-  dsimp only
+  rw [hT, lintegral_pi_fin_three haarC hm.ennreal_ofReal]
+  simp only [Fin.cons_zero, Fin.cons_one, show (2 : Fin 3) = Fin.succ 1 from rfl, Fin.cons_succ,
+    add_assoc]
   refine (lintegral_mono fun y : Fin 2 → Circle ↦
     lintegral_haarC_norm_add_rpow_le ((y 0 : ℂ) + y 1)).trans_lt ?_
   rw [lintegral_const, measure_univ, mul_one]
@@ -355,31 +341,19 @@ theorem integrable_norm_add_three_rpow_neg_half :
 
 /-! ### The estimate for `p = ∞` -/
 
-/-- The estimate for two unimodular numbers in the proof of Theorem 6.2 for `p = ∞`. -/
-private theorem norm_one_add_add_sub_le {a b : ℂ} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) :
+/-- A unimodular number `c` with `|1 + c| > 2 - 2/1000` is close to `1`. -/
+private theorem norm_sub_one_le_of_lt_norm_one_add {c : ℂ} (hc : ‖c‖ = 1)
+    (h : 2 - 2 / 1000 < ‖1 + c‖) : ‖c - 1‖ ≤ 9 / 100 := by
+  have hp := parallelogram_law_with_norm ℝ (1 : ℂ) c
+  rw [norm_one, hc, norm_sub_rev] at hp
+  nlinarith [norm_nonneg (c - 1), norm_nonneg (1 + c)]
+
+/-- The estimate for `p = ∞` when the two unimodular numbers are close to `1`. -/
+private theorem norm_one_add_add_sub_le_of_near_one {a b : ℂ} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
+    (da : ‖a - 1‖ ≤ 9 / 100) (db : ‖b - 1‖ ≤ 9 / 100) :
     ‖1 + a + b - (1 / 1000 : ℝ) * (conj a * b ^ 3)‖ ≤ 3 - 1 / 4000 := by
   set u := conj a * b ^ 3 with hu
   have hu1 : ‖u‖ = 1 := by rw [hu, norm_mul, RCLike.norm_conj, norm_pow, ha, hb]; norm_num
-  have hε : ‖((1 / 1000 : ℝ) : ℂ) * u‖ = 1 / 1000 := by
-    rw [norm_mul, hu1, Complex.norm_real]; norm_num
-  have hsmall : ∀ c d : ℂ, ‖d‖ = 1 → ‖1 + c‖ ≤ 2 - 2 / 1000 →
-      ‖1 + c + d - (1 / 1000 : ℝ) * u‖ ≤ 3 - 1 / 4000 := by
-    intro c d hd h
-    have h1 := norm_sub_le (1 + c + d) ((1 / 1000 : ℝ) * u)
-    have h2 := norm_add_le (1 + c) d
-    linarith
-  rcases le_or_gt ‖1 + a‖ (2 - 2 / 1000) with h1 | h1
-  · exact hsmall a b hb h1
-  rcases le_or_gt ‖1 + b‖ (2 - 2 / 1000) with h2 | h2
-  · rw [show 1 + a + b = 1 + b + a by ring]
-    exact hsmall b a ha h2
-  have hclose : ∀ c : ℂ, ‖c‖ = 1 → 2 - 2 / 1000 < ‖1 + c‖ → ‖c - 1‖ ≤ 9 / 100 := by
-    intro c hc h
-    have hp := parallelogram_law_with_norm ℝ (1 : ℂ) c
-    rw [norm_one, hc, norm_sub_rev] at hp
-    nlinarith [norm_nonneg (c - 1), norm_nonneg (1 + c)]
-  have da := hclose a ha h1
-  have db := hclose b hb h2
   have du : ‖u - 1‖ ≤ 36 / 100 := by
     have e : u - 1 = conj (a - 1) * b ^ 3 + (b - 1) * (b ^ 2 + b + 1) := by
       rw [hu, map_sub, map_one]; ring
@@ -418,6 +392,27 @@ private theorem norm_one_add_add_sub_le {a b : ℂ} (ha : ‖a‖ = 1) (hb : ‖
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero).1 ?_
   rw [key]
   nlinarith [norm_nonneg S]
+
+/-- The estimate for two unimodular numbers in the proof of Theorem 6.2 for `p = ∞`. -/
+private theorem norm_one_add_add_sub_le {a b : ℂ} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) :
+    ‖1 + a + b - (1 / 1000 : ℝ) * (conj a * b ^ 3)‖ ≤ 3 - 1 / 4000 := by
+  set u := conj a * b ^ 3 with hu
+  have hu1 : ‖u‖ = 1 := by rw [hu, norm_mul, RCLike.norm_conj, norm_pow, ha, hb]; norm_num
+  have hε : ‖((1 / 1000 : ℝ) : ℂ) * u‖ = 1 / 1000 := by
+    rw [norm_mul, hu1, Complex.norm_real]; norm_num
+  have hsmall : ∀ c d : ℂ, ‖d‖ = 1 → ‖1 + c‖ ≤ 2 - 2 / 1000 →
+      ‖1 + c + d - (1 / 1000 : ℝ) * u‖ ≤ 3 - 1 / 4000 := by
+    intro c d hd h
+    have h1 := norm_sub_le (1 + c + d) ((1 / 1000 : ℝ) * u)
+    have h2 := norm_add_le (1 + c) d
+    linarith
+  rcases le_or_gt ‖1 + a‖ (2 - 2 / 1000) with h1 | h1
+  · exact hsmall a b hb h1
+  rcases le_or_gt ‖1 + b‖ (2 - 2 / 1000) with h2 | h2
+  · rw [show 1 + a + b = 1 + b + a by ring]
+    exact hsmall b a ha h2
+  exact norm_one_add_add_sub_le_of_near_one ha hb (norm_sub_one_le_of_lt_norm_one_add ha h1)
+    (norm_sub_one_le_of_lt_norm_one_add hb h2)
 
 /-- The bound `‖φ - ε z₃³‖ ≤ 3 - 1/4000` on the torus, `ε = 1/1000`. -/
 theorem norm_cubic_sub_le (z : Fin 3 → Circle) :
