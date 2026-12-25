@@ -6,6 +6,9 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HilbertPoints.DiscMeans
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # A geometric comparison
@@ -29,73 +32,108 @@ private theorem isHaarMeasure_haarC'' : haarC.IsHaarMeasure := by
 
 attribute [local instance] isHaarMeasure_haarC''
 
+/-- The derivative of `arg` along a curve that avoids the real axis, as the imaginary part of the
+derivative of its logarithm. -/
+private theorem hasDerivAt_arg_of_im_ne_zero {g : ℝ → ℂ} {g' : ℂ} {y : ℝ}
+    (hg : HasDerivAt g g' y) (hgim : (g y).im ≠ 0) :
+    HasDerivAt (fun t ↦ (g t).arg) (g' / g y).im y := by
+  have h := Complex.imCLM.hasFDerivAt.comp_hasDerivAt y (hg.clog_real (Or.inr hgim))
+  simpa only [Function.comp_def, Complex.imCLM_apply, Complex.log_im] using h
+
+/-- `d/dy arg(1 + y e^{iθ}) = sin θ / N`, `N = 1 + 2y cos θ + y²`. -/
+private theorem hasDerivAt_arg_one_add_mul_exp {y θ : ℝ} (hy : 0 < y) (hs : 0 < Real.sin θ) :
+    HasDerivAt (fun t : ℝ ↦ (1 + t * Complex.exp (θ * Complex.I)).arg)
+      (Real.sin θ / (1 + 2 * y * Real.cos θ + y ^ 2)) y := by
+  have hpyth := Real.sin_sq_add_cos_sq θ
+  have here := Complex.exp_ofReal_mul_I_re θ
+  have heim := Complex.exp_ofReal_mul_I_im θ
+  set e := Complex.exp (θ * Complex.I)
+  have hg : HasDerivAt (fun t : ℝ ↦ 1 + (t : ℂ) * e) e y := by
+    simpa using ((hasDerivAt_id y).ofReal_comp.mul_const e).const_add 1
+  have hgim : (1 + (y : ℂ) * e).im ≠ 0 := by simpa [heim] using (mul_pos hy hs).ne'
+  refine (hasDerivAt_arg_of_im_ne_zero hg hgim).congr_deriv ?_
+  have hn : Complex.normSq (1 + y * e) = 1 + 2 * y * Real.cos θ + y ^ 2 := by
+    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.one_re,
+      Complex.one_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul, here, heim]
+    linear_combination y ^ 2 * hpyth
+  rw [Complex.div_im, hn]
+  simp only [Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im,
+    Complex.re_ofReal_mul, Complex.im_ofReal_mul, here, heim]
+  ring
+
+/-- `d/dy arg(y + e^{iθ}) = -sin θ / N`, `N = 1 + 2y cos θ + y²`. -/
+private theorem hasDerivAt_arg_add_exp (y : ℝ) {θ : ℝ} (hs : 0 < Real.sin θ) :
+    HasDerivAt (fun t : ℝ ↦ (t + Complex.exp (θ * Complex.I)).arg)
+      (-Real.sin θ / (1 + 2 * y * Real.cos θ + y ^ 2)) y := by
+  have hpyth := Real.sin_sq_add_cos_sq θ
+  have here := Complex.exp_ofReal_mul_I_re θ
+  have heim := Complex.exp_ofReal_mul_I_im θ
+  set e := Complex.exp (θ * Complex.I)
+  have hg : HasDerivAt (fun t : ℝ ↦ (t : ℂ) + e) 1 y := by
+    simpa using (hasDerivAt_id y).ofReal_comp.add_const e
+  have hgim : ((y : ℂ) + e).im ≠ 0 := by simpa [heim] using hs.ne'
+  refine (hasDerivAt_arg_of_im_ne_zero hg hgim).congr_deriv ?_
+  have hn : Complex.normSq (y + e) = 1 + 2 * y * Real.cos θ + y ^ 2 := by
+    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.ofReal_re,
+      Complex.ofReal_im, here, heim]
+    linear_combination hpyth
+  rw [one_div, Complex.inv_im, hn]
+  simp [heim]
+
+/-- `arg(y + e^{iθ}) = arctan(sin θ / (y + cos θ)) ≤ sin θ / (y + cos θ)`. -/
+private theorem arg_add_exp_le {y θ : ℝ} (hy : 0 < y + Real.cos θ) (hs : 0 < Real.sin θ) :
+    (y + Complex.exp (θ * Complex.I)).arg ≤ Real.sin θ / (y + Real.cos θ) := by
+  have here := Complex.exp_ofReal_mul_I_re θ
+  have heim := Complex.exp_ofReal_mul_I_im θ
+  set e := Complex.exp (θ * Complex.I)
+  have hre : 0 < ((y : ℂ) + e).re := by simpa [here] using hy
+  have hlt := abs_lt.1 (Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hre))
+  have harctan : ((y : ℂ) + e).arg = Real.arctan (Real.sin θ / (y + Real.cos θ)) := by
+    rw [← Real.arctan_tan hlt.1 hlt.2, Complex.tan_arg]
+    simp [here, heim]
+  rw [harctan]
+  exact Real.arctan_le_self (div_nonneg hs.le hy.le)
+
 /-- The function `F_θ(x) = arg(1 + x e^{iθ}) - x arg(x + e^{iθ})` of the proof of Lemma 4.1 is
 nonnegative for `x ≥ 1`, `0 < θ < π`. -/
 theorem mul_arg_le_arg {x θ : ℝ} (hx : 1 ≤ x) (hθ : θ ∈ Ioo 0 Real.pi) :
     x * (x + Complex.exp (θ * Complex.I)).arg ≤ (1 + x * Complex.exp (θ * Complex.I)).arg := by
-  have hsθ : 0 < Real.sin θ := Real.sin_pos_of_mem_Ioo hθ
-  set e := Complex.exp (θ * Complex.I) with he
-  set w : ℂ := x + e with hw
-  set v : ℂ := 1 + x * e with hv
-  have hwim : w.im = Real.sin θ := by simp [hw, he, Complex.exp_ofReal_mul_I_im]
-  have hvim : v.im = x * Real.sin θ := by simp [hv, he, Complex.exp_ofReal_mul_I_im]
-  have hw0 : w ≠ 0 := fun h ↦ hsθ.ne' (by rw [← hwim, h, Complex.zero_im])
-  have hvw : v = e * conj w := by
-    have h1 : e * conj e = 1 := by
-      rw [Complex.mul_conj', he, Complex.norm_exp_ofReal_mul_I]
-      simp
-    rw [hv, hw, map_add, Complex.conj_ofReal, mul_add, h1]
+  have hs : 0 < Real.sin θ := Real.sin_pos_of_mem_Ioo hθ
+  have hc : -1 < Real.cos θ := by
+    have := Real.cos_lt_cos_of_nonneg_of_le_pi hθ.1.le le_rfl hθ.2
+    rwa [Real.cos_pi] at this
+  set F : ℝ → ℝ := fun y ↦ (1 + y * Complex.exp (θ * Complex.I)).arg -
+    y * (y + Complex.exp (θ * Complex.I)).arg with hF
+  have hF' (y : ℝ) (hy : 0 < y) : HasDerivAt F
+      ((y + 1) * Real.sin θ / (1 + 2 * y * Real.cos θ + y ^ 2) -
+        (y + Complex.exp (θ * Complex.I)).arg) y := by
+    refine ((hasDerivAt_arg_one_add_mul_exp hy hs).sub
+      ((hasDerivAt_id y).mul (hasDerivAt_arg_add_exp y hs))).congr_deriv ?_
+    simp only [id]
     ring
-  have hnorm : ‖v‖ = ‖w‖ := by
-    rw [hvw, norm_mul, he, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_conj]
-  set β := w.arg with hβ
-  set α := v.arg with hα
-  have hβ0 : 0 ≤ β := Complex.arg_nonneg_iff.2 (hwim ▸ hsθ.le)
-  have hβπ : β < Real.pi :=
-    Complex.arg_lt_pi_iff.2 (Or.inr (by rw [hwim]; exact hsθ.ne'))
-  have hsβ : Real.sin β = Real.sin θ / ‖w‖ := by rw [hβ, Complex.sin_arg, hwim]
-  have hsα : Real.sin α = x * Real.sin β := by
-    rw [hsβ, hα, Complex.sin_arg, hvim, hnorm, mul_div_assoc]
-  have hsβpos : 0 < Real.sin β := hsβ ▸ div_pos hsθ (norm_pos_iff.2 hw0)
-  have hβpos : 0 < β := hβ0.lt_of_ne fun h ↦ by simp [← h] at hsβpos
-  have hαβ : α = θ - β := by
-    have h1 : v = (‖w‖ : ℂ) * (Complex.cos (θ - β : ℝ) + Complex.sin (θ - β : ℝ) * Complex.I) := by
-      have h2 : conj w = (‖w‖ : ℂ) * Complex.exp (-(β * Complex.I)) := by
-        conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I w]
-        rw [map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
-          Complex.conj_I, mul_neg]
-      rw [hvw, h2, ← Complex.exp_mul_I, he, mul_left_comm, ← Complex.exp_add]
-      push_cast
-      ring_nf
-    rw [hα, h1, Complex.arg_mul_cos_add_sin_mul_I (norm_pos_iff.2 hw0)]
-    exact ⟨by linarith [hθ.1, Real.pi_pos], by linarith [hθ.2]⟩
-  have hle : β ≤ α := by
-    have h1 : 0 ≤ Real.sin α - Real.sin β := by
-      rw [hsα]
-      nlinarith
-    rw [Real.sin_sub_sin] at h1
-    have h2 : 0 < Real.cos ((α + β) / 2) := by
-      refine Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩ <;> rw [hαβ] <;>
-        linarith [hθ.1, hθ.2, Real.pi_pos]
-    have h3 : 0 ≤ Real.sin ((α - β) / 2) := by
-      have := nonneg_of_mul_nonneg_left h1 h2
-      linarith
-    by_contra h4
-    have h5 : Real.sin ((α - β) / 2) < 0 :=
-      Real.sin_neg_of_neg_of_neg_pi_lt (by linarith) (by rw [hαβ]; linarith [hθ.1])
-    linarith
-  have hαpos : 0 < α := hβpos.trans_le hle
-  have hαπ : α ≤ Real.pi := Complex.arg_le_pi v
-  have hcon := strictConcaveOn_sin_Icc.concaveOn.2
-    (show α ∈ Icc 0 Real.pi from ⟨hαpos.le, hαπ⟩)
-    (show (0 : ℝ) ∈ Icc 0 Real.pi from ⟨le_rfl, Real.pi_pos.le⟩)
-    (show 0 ≤ β / α by positivity)
-    (sub_nonneg.2 ((div_le_one hαpos).2 hle)) (add_sub_cancel _ _)
-  simp only [smul_eq_mul, Real.sin_zero, mul_zero, add_zero, div_mul_cancel₀ β hαpos.ne'] at hcon
-  rw [hsα, ← mul_assoc] at hcon
-  have h6 : β / α * x ≤ 1 := le_of_mul_le_mul_right (by rwa [one_mul]) hsβpos
-  rw [div_mul_eq_mul_div, div_le_one hαpos, mul_comm] at h6
-  exact h6
+  have hmono : MonotoneOn F (Ici 1) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Ici 1)
+      (fun y hy ↦ (hF' y (zero_lt_one.trans_le hy)).continuousAt.continuousWithinAt)
+      (fun y hy ↦ ?_) (fun y hy ↦ ?_) <;> rw [interior_Ici, mem_Ioi] at hy
+    · exact (hF' y (zero_lt_one.trans hy)).differentiableAt.differentiableWithinAt
+    rw [(hF' y (zero_lt_one.trans hy)).deriv, sub_nonneg]
+    have hyc : 0 < y + Real.cos θ := by linarith
+    refine (arg_add_exp_le hyc hs).trans (sub_nonneg.1 ?_)
+    have hN : 0 < 1 + 2 * y * Real.cos θ + y ^ 2 := by
+      nlinarith [sq_nonneg (y + Real.cos θ), Real.sin_sq_add_cos_sq θ, pow_pos hs 2]
+    have hid : (y + 1) * Real.sin θ / (1 + 2 * y * Real.cos θ + y ^ 2) -
+        Real.sin θ / (y + Real.cos θ) = Real.sin θ * (1 - Real.cos θ) * (y - 1) /
+          ((1 + 2 * y * Real.cos θ + y ^ 2) * (y + Real.cos θ)) := by
+      rw [div_sub_div _ _ hN.ne' hyc.ne']
+      ring
+    rw [hid]
+    have : 0 ≤ 1 - Real.cos θ := sub_nonneg.2 (Real.cos_le_one θ)
+    have : 0 ≤ y - 1 := by linarith
+    positivity
+  have h := hmono self_mem_Ici hx hx
+  have hF1 : F 1 = 0 := by simp [hF]
+  rw [hF1] at h
+  exact sub_nonneg.1 h
 
 /-- The arcs of a circle `|u| = r` in the discs `|u - x| < 1` and `|u - 1| < x`. -/
 private theorem volume_arc_le {x r : ℝ} (hx : 1 < x) (hr : 0 < r) :
