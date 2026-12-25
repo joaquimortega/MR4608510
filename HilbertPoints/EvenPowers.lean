@@ -34,13 +34,13 @@ theorem lin_pow [DecidableEq ι] (c : ι → ℂ) (n : ℕ) (z : ι → Circle) 
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   simp only [mul_pow, Finset.prod_mul_distrib, multiPow, mul_assoc]
 
-
 /-- The frequency of the monomial `∏ z_j^{α_j}`. -/
-private def evenPowersFreq (α : ι → ℕ) : ι →₀ ℤ :=
+private def monomialFreq (α : ι → ℕ) : ι →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm fun j ↦ (α j : ℤ)
 
-private lemma mono_evenPowersFreq (α : ι → ℕ) (z : ι → Circle) :
-    mono (evenPowersFreq α) z = ∏ j, (z j : ℂ) ^ α j := by
+/-- The monomial of the frequency `α` is `∏ z_j^{α_j}`. -/
+private theorem mono_monomialFreq (α : ι → ℕ) (z : ι → Circle) :
+    mono (monomialFreq α) z = ∏ j, (z j : ℂ) ^ α j := by
   rw [mono, Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _]
   exact Finset.prod_congr rfl fun j _ ↦ zpow_natCast _ _
 
@@ -54,11 +54,11 @@ theorem coeff_lin_pow_mul_conj_pow [DecidableEq ι] (c : ι → ℂ) (m n : ℕ)
         else 0 := by
   set A : (ι → ℕ) → ℂ := fun α ↦ (Nat.multinomial Finset.univ α : ℂ) * multiPow c α with hA
   have hlin : ∀ (k : ℕ) (z : ι → Circle), lin c z ^ k =
-      ∑ α ∈ Finset.piAntidiag Finset.univ k, A α * mono (evenPowersFreq α) z := fun k z ↦ by
-    simp only [lin_pow, mono_evenPowersFreq, hA]
+      ∑ α ∈ Finset.piAntidiag Finset.univ k, A α * mono (monomialFreq α) z := fun k z ↦ by
+    simp only [lin_pow, mono_monomialFreq, hA]
   have hexp : ∀ z : ι → Circle, lin c z ^ m * conj (lin c z) ^ n * conj (mono κ z) =
       ∑ α ∈ Finset.piAntidiag Finset.univ m, ∑ β ∈ Finset.piAntidiag Finset.univ n,
-        (A α * conj (A β)) * mono (evenPowersFreq α - evenPowersFreq β - κ) z := fun z ↦ by
+        (A α * conj (A β)) * mono (monomialFreq α - monomialFreq β - κ) z := fun z ↦ by
     rw [← map_pow, hlin, hlin, map_sum, Finset.sum_mul_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [Finset.sum_mul]
@@ -75,7 +75,7 @@ theorem coeff_lin_pow_mul_conj_pow [DecidableEq ι] (c : ι → ℂ) (m n : ℕ)
   refine Finset.sum_congr rfl fun β _ ↦ ?_
   classical
   rw [integral_const_mul, integral_mono]
-  have hiff : evenPowersFreq α - evenPowersFreq β - κ = 0 ↔ ∀ j, (α j : ℤ) = β j + κ j := by
+  have hiff : monomialFreq α - monomialFreq β - κ = 0 ↔ ∀ j, (α j : ℤ) = β j + κ j := by
     rw [sub_sub, sub_eq_zero, Finsupp.ext_iff]
     rfl
   simp only [hiff, mul_ite, mul_one, mul_zero]
@@ -83,7 +83,6 @@ theorem coeff_lin_pow_mul_conj_pow [DecidableEq ι] (c : ι → ℂ) (m n : ℕ)
   · simp only [hA, map_mul, map_natCast]
     ring
   · rfl
-
 
 /-- The `L²` norm of `φ^n`, for `φ(z) = ∑ c_j z_j`. -/
 theorem integral_norm_lin_pow [DecidableEq ι] (c : ι → ℂ) (n : ℕ) :
@@ -110,7 +109,6 @@ theorem integral_norm_lin_pow [DecidableEq ι] (c : ι → ℂ) (n : ℕ) :
   push_cast
   ring
 
-
 /-- The even moments of `φ(z) = ∑ c_j z_j`: `‖φ‖_{2n}^{2n} ≤ n! ‖φ‖₂^{2n}`. -/
 theorem integral_norm_lin_pow_le (c : ι → ℂ) (n : ℕ) :
     ∫ z, ‖lin c z‖ ^ (2 * n) ∂haarT ι ≤ n.factorial * norm2 c ^ (2 * n) := by
@@ -127,7 +125,6 @@ theorem integral_norm_lin_pow_le (c : ι → ℂ) (n : ℕ) :
     exact Nat.le_mul_of_pos_left _ (Finset.prod_pos fun _ _ ↦ Nat.factorial_pos _)
   rw [sq, mul_assoc]
   gcongr
-
 
 /-- `‖φ‖₂² = ∑ |c_j|²`. -/
 theorem integral_norm_lin_sq (c : ι → ℂ) : ∫ z, ‖lin c z‖ ^ 2 ∂haarT ι = norm2 c ^ 2 := by
@@ -156,8 +153,8 @@ theorem integral_norm_lin_sq (c : ι → ℂ) : ∫ z, ‖lin c z‖ ^ 2 ∂haar
     exact fun h ↦ hj (Finsupp.single_left_injective one_ne_zero h).symm
   · simp
 
-
-private lemma integral_norm_linAt_pow [DecidableEq ι] (c : ι → ℂ) (j : ι) (n : ℕ) {r : ℝ}
+/-- The `L²` norm of `φ_j(·, r)^n`: the terms of that of `φ^n`, multiplied by `r^{2β_j}`. -/
+private theorem integral_norm_linAt_pow [DecidableEq ι] (c : ι → ℂ) (j : ι) (n : ℕ) {r : ℝ}
     (hr : 0 ≤ r) : ∫ z, ‖linAt c j r z‖ ^ (2 * n) ∂haarT ι =
       ∑ β ∈ Finset.piAntidiag Finset.univ n, (Nat.multinomial Finset.univ β : ℝ) ^ 2 *
         (∏ i, ‖c i‖ ^ (2 * β i)) * r ^ (2 * β j) := by
@@ -175,7 +172,8 @@ private lemma integral_norm_linAt_pow [DecidableEq ι] (c : ι → ℂ) (j : ι)
       (by simp), Pi.mulSingle_eq_same]
   simp only [h, mul_pow, Finset.prod_mul_distrib, hprod, mul_assoc]
 
-private lemma radialMean_two_mul [DecidableEq ι] (c : ι → ℂ) (n : ℕ) (j : ι) :
+/-- The integral of Theorem 1.2 with the exponent `2n`, as a sum over the multi-indices. -/
+private theorem radialMean_two_mul [DecidableEq ι] (c : ι → ℂ) (n : ℕ) (j : ι) :
     radialMean (2 * n) c j = ∑ β ∈ Finset.piAntidiag Finset.univ n,
       (Nat.multinomial Finset.univ β : ℝ) ^ 2 * (∏ i, ‖c i‖ ^ (2 * β i)) / (β j + 1) := by
   have h2 : (2 * n : ℝ) = ((2 * n : ℕ) : ℝ) := by push_cast; ring
@@ -196,7 +194,8 @@ private lemma radialMean_two_mul [DecidableEq ι] (c : ι → ℂ) (n : ℕ) (j 
   field_simp
   ring
 
-private lemma multinomial_add_single [DecidableEq ι] {n : ℕ} {β : ι → ℕ}
+/-- `(β_j + 1) binom(n + 1; β + e_j) = (n + 1) binom(n; β)` for `|β| = n`. -/
+private theorem multinomial_add_single [DecidableEq ι] {n : ℕ} {β : ι → ℕ}
     (hβ : ∑ i, β i = n) (j : ι) :
     (β j + 1) * Nat.multinomial Finset.univ (β + Pi.single j 1) =
       (n + 1) * Nat.multinomial Finset.univ β := by

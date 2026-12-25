@@ -6,9 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HilbertPoints.DiscMeans
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # A geometric comparison
@@ -38,7 +35,7 @@ private theorem hasDerivAt_arg_one_add_mul_exp {y θ : ℝ} (hy : 0 < y) (hs : 0
     HasDerivAt (fun t : ℝ ↦ (1 + t * Complex.exp (θ * Complex.I)).arg)
       (Real.sin θ / (1 + 2 * y * Real.cos θ + y ^ 2)) y := by
   have hpyth := Real.sin_sq_add_cos_sq θ
-  have here := Complex.exp_ofReal_mul_I_re θ
+  have hre := Complex.exp_ofReal_mul_I_re θ
   have heim := Complex.exp_ofReal_mul_I_im θ
   set e := Complex.exp (θ * Complex.I)
   have hg : HasDerivAt (fun t : ℝ ↦ 1 + (t : ℂ) * e) e y := by
@@ -47,11 +44,11 @@ private theorem hasDerivAt_arg_one_add_mul_exp {y θ : ℝ} (hy : 0 < y) (hs : 0
   refine (hasDerivAt_arg_of_im_ne_zero hg hgim).congr_deriv ?_
   have hn : Complex.normSq (1 + y * e) = 1 + 2 * y * Real.cos θ + y ^ 2 := by
     simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.one_re,
-      Complex.one_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul, here, heim]
+      Complex.one_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul, hre, heim]
     linear_combination y ^ 2 * hpyth
   rw [Complex.div_im, hn]
   simp only [Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im,
-    Complex.re_ofReal_mul, Complex.im_ofReal_mul, here, heim]
+    Complex.re_ofReal_mul, Complex.im_ofReal_mul, hre, heim]
   ring
 
 /-- `d/dy arg(y + e^{iθ}) = -sin θ / N`, `N = 1 + 2y cos θ + y²`. -/
@@ -59,7 +56,7 @@ private theorem hasDerivAt_arg_add_exp (y : ℝ) {θ : ℝ} (hs : 0 < Real.sin �
     HasDerivAt (fun t : ℝ ↦ (t + Complex.exp (θ * Complex.I)).arg)
       (-Real.sin θ / (1 + 2 * y * Real.cos θ + y ^ 2)) y := by
   have hpyth := Real.sin_sq_add_cos_sq θ
-  have here := Complex.exp_ofReal_mul_I_re θ
+  have hre := Complex.exp_ofReal_mul_I_re θ
   have heim := Complex.exp_ofReal_mul_I_im θ
   set e := Complex.exp (θ * Complex.I)
   have hg : HasDerivAt (fun t : ℝ ↦ (t : ℂ) + e) 1 y := by
@@ -68,7 +65,7 @@ private theorem hasDerivAt_arg_add_exp (y : ℝ) {θ : ℝ} (hs : 0 < Real.sin �
   refine (hasDerivAt_arg_of_im_ne_zero hg hgim).congr_deriv ?_
   have hn : Complex.normSq (y + e) = 1 + 2 * y * Real.cos θ + y ^ 2 := by
     simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.ofReal_re,
-      Complex.ofReal_im, here, heim]
+      Complex.ofReal_im, hre, heim]
     linear_combination hpyth
   rw [one_div, Complex.inv_im, hn]
   simp [heim]
@@ -76,14 +73,14 @@ private theorem hasDerivAt_arg_add_exp (y : ℝ) {θ : ℝ} (hs : 0 < Real.sin �
 /-- `arg(y + e^{iθ}) = arctan(sin θ / (y + cos θ)) ≤ sin θ / (y + cos θ)`. -/
 private theorem arg_add_exp_le {y θ : ℝ} (hy : 0 < y + Real.cos θ) (hs : 0 < Real.sin θ) :
     (y + Complex.exp (θ * Complex.I)).arg ≤ Real.sin θ / (y + Real.cos θ) := by
-  have here := Complex.exp_ofReal_mul_I_re θ
+  have hexpre := Complex.exp_ofReal_mul_I_re θ
   have heim := Complex.exp_ofReal_mul_I_im θ
   set e := Complex.exp (θ * Complex.I)
-  have hre : 0 < ((y : ℂ) + e).re := by simpa [here] using hy
+  have hre : 0 < ((y : ℂ) + e).re := by simpa [hexpre] using hy
   have hlt := abs_lt.1 (Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hre))
   have harctan : ((y : ℂ) + e).arg = Real.arctan (Real.sin θ / (y + Real.cos θ)) := by
     rw [← Real.arctan_tan hlt.1 hlt.2, Complex.tan_arg]
-    simp [here, heim]
+    simp [hexpre, heim]
   rw [harctan]
   exact Real.arctan_le_self (div_nonneg hs.le hy.le)
 
@@ -128,29 +125,21 @@ theorem mul_arg_le_arg {x θ : ℝ} (hx : 1 ≤ x) (hθ : θ ∈ Ioo 0 Real.pi) 
   rw [hF1] at h
   exact sub_nonneg.1 h
 
-/-- The arcs of a circle `|u| = r` in the discs `|u - x| < 1` and `|u - 1| < x`. -/
-private theorem volume_arc_le {x r : ℝ} (hx : 1 < x) (hr : 0 < r) :
-    volume {t ∈ Ioo (-Real.pi) Real.pi | ‖Complex.polarCoord.symm (r, t) - x‖ < 1} ≤
-      ENNReal.ofReal x⁻¹ * volume {t ∈ Ioo (-Real.pi) Real.pi |
-        ‖Complex.polarCoord.symm (r, t) - 1‖ < x ∧ x - 1 < r} := by
-  have hx0 : 0 < x := zero_lt_one.trans hx
-  have hsq (t y : ℝ) : ‖Complex.polarCoord.symm (r, t) - y‖ ^ 2 =
-      r ^ 2 - 2 * r * y * Real.cos t + y ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply, Complex.polarCoord_symm_apply]
-    simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.add_re,
-      Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero,
-      mul_one, zero_mul, add_zero, zero_add, sub_zero]
-    linear_combination r ^ 2 * Real.sin_sq_add_cos_sq t
-  rcases eq_empty_or_nonempty
-    {t ∈ Ioo (-Real.pi) Real.pi | ‖Complex.polarCoord.symm (r, t) - x‖ < 1} with h | ⟨t₀, ht₀⟩
-  · rw [h, measure_empty]
-    exact zero_le
-  have h0 := pow_lt_pow_left₀ ht₀.2 (norm_nonneg _) two_ne_zero
-  rw [hsq, one_pow] at h0
-  have hrx : (r - x) ^ 2 < 1 := by
-    nlinarith [mul_le_mul_of_nonneg_left (Real.cos_le_one t₀) (by positivity : 0 ≤ 2 * r * x)]
-  have habs := abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hrx)
-  have hr1 : x - 1 < r := by linarith [habs.1]
+/-- `|r e^{it} - y|² = r² - 2 r y cos t + y²` for a real number `y`. -/
+private theorem sq_norm_polarCoord_symm_sub (r t y : ℝ) :
+    ‖Complex.polarCoord.symm (r, t) - y‖ ^ 2 = r ^ 2 - 2 * r * y * Real.cos t + y ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply, Complex.polarCoord_symm_apply]
+  simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.add_re,
+    Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero,
+    mul_one, zero_mul, add_zero, zero_add, sub_zero]
+  linear_combination r ^ 2 * Real.sin_sq_add_cos_sq t
+
+/-- For `x - 1 < r < x + 1` the circle `|u| = r` contains points `w = x + e^{iθ}` and
+`v = 1 + x e^{iθ}`, `0 < θ < π`, and `x arg w ≤ arg v`. -/
+private theorem exists_points_on_circle {x r : ℝ} (hx : 1 < x) (hr : 0 < r) (hr1 : x - 1 < r)
+    (hr2 : r < x + 1) : ∃ w v : ℂ, ‖w‖ = r ∧ ‖v‖ = r ∧ w.re = (r ^ 2 + x ^ 2 - 1) / (2 * x) ∧
+      v.re = (r ^ 2 - x ^ 2 + 1) / 2 ∧ 0 ≤ w.arg ∧ x * w.arg ≤ v.arg := by
+  have : 0 < x := zero_lt_one.trans hx
   set C : ℝ := (r ^ 2 - 1 - x ^ 2) / (2 * x) with hC
   have hC1 : -1 < C := by
     rw [hC, lt_div_iff₀ (by positivity)]
@@ -163,63 +152,94 @@ private theorem volume_arc_le {x r : ℝ} (hx : 1 < x) (hr : 0 < r) :
     ⟨Real.arccos_pos.2 hC2, (Real.arccos_le_pi C).lt_of_ne fun h ↦
       hC1.not_ge (Real.arccos_eq_pi.1 h)⟩
   have hcθ : Real.cos θ = C := Real.cos_arccos hC1.le hC2.le
-  have harg := mul_arg_le_arg hx.le hθm
-  set w : ℂ := x + Complex.exp (θ * Complex.I) with hw
-  set v : ℂ := 1 + x * Complex.exp (θ * Complex.I) with hv
-  have hwre : w.re = x + C := by simp [hw, Complex.exp_ofReal_mul_I_re, hcθ]
-  have hvre : v.re = 1 + x * C := by simp [hv, Complex.exp_ofReal_mul_I_re, hcθ]
   have hCx : 2 * x * C = r ^ 2 - 1 - x ^ 2 := by
     rw [hC]
     field_simp
   have hpyth := Real.sin_sq_add_cos_sq θ
   rw [hcθ] at hpyth
-  have hwn : ‖w‖ = r := by
-    refine (pow_left_inj₀ (norm_nonneg _) hr.le two_ne_zero).1 ?_
-    rw [Complex.sq_norm, Complex.normSq_apply, hwre]
-    have : w.im = Real.sin θ := by simp [hw, Complex.exp_ofReal_mul_I_im]
-    rw [this]
+  set w : ℂ := x + Complex.exp (θ * Complex.I) with hw
+  set v : ℂ := 1 + x * Complex.exp (θ * Complex.I) with hv
+  have hwre : w.re = x + C := by simp [hw, Complex.exp_ofReal_mul_I_re, hcθ]
+  have hvre : v.re = 1 + x * C := by simp [hv, Complex.exp_ofReal_mul_I_re, hcθ]
+  have hwim : w.im = Real.sin θ := by simp [hw, Complex.exp_ofReal_mul_I_im]
+  have hvim : v.im = x * Real.sin θ := by simp [hv, Complex.exp_ofReal_mul_I_im]
+  refine ⟨w, v, ?_, ?_, ?_, ?_, ?_, mul_arg_le_arg hx.le hθm⟩
+  · refine (pow_left_inj₀ (norm_nonneg _) hr.le two_ne_zero).1 ?_
+    rw [Complex.sq_norm, Complex.normSq_apply, hwre, hwim]
     linear_combination hpyth + hCx
-  have hvn : ‖v‖ = r := by
-    refine (pow_left_inj₀ (norm_nonneg _) hr.le two_ne_zero).1 ?_
-    rw [Complex.sq_norm, Complex.normSq_apply, hvre]
-    have : v.im = x * Real.sin θ := by simp [hv, Complex.exp_ofReal_mul_I_im]
-    rw [this]
+  · refine (pow_left_inj₀ (norm_nonneg _) hr.le two_ne_zero).1 ?_
+    rw [Complex.sq_norm, Complex.normSq_apply, hvre, hvim]
     linear_combination x ^ 2 * hpyth + hCx
-  have hcos (z : ℂ) (hz : ‖z‖ = r) : Real.cos z.arg = z.re / r := by
-    rw [Complex.cos_arg (norm_ne_zero_iff.1 (hz ▸ hr.ne')), hz]
-  have hA : {t ∈ Ioo (-Real.pi) Real.pi | ‖Complex.polarCoord.symm (r, t) - x‖ < 1} ⊆
+  · rw [hwre, eq_div_iff (by positivity)]
+    linear_combination hCx
+  · rw [hvre]
+    linear_combination hCx / 2
+  · rw [Complex.arg_nonneg_iff, hwim]
+    exact (Real.sin_pos_of_mem_Ioo hθm).le
+
+/-- `cos (arg z) = re z / r` if `|z| = r > 0`. -/
+private theorem cos_arg_of_norm_eq {z : ℂ} {r : ℝ} (hr : 0 < r) (hz : ‖z‖ = r) :
+    Real.cos z.arg = z.re / r := by
+  rw [Complex.cos_arg (norm_ne_zero_iff.1 (hz ▸ hr.ne')), hz]
+
+/-- The arc of `|u| = r` in the disc `|u - x| < 1` lies between the arguments `±arg w`. -/
+private theorem arc_subset_Ioo_arg {x r : ℝ} (hx : 0 < x) (hr : 0 < r) {w : ℂ} (hw : ‖w‖ = r)
+    (hwre : w.re = (r ^ 2 + x ^ 2 - 1) / (2 * x)) (harg : 0 ≤ w.arg) :
+    {t ∈ Ioo (-Real.pi) Real.pi | ‖Complex.polarCoord.symm (r, t) - x‖ < 1} ⊆
       Ioo (-w.arg) w.arg := by
-    intro t ht
-    have h1 := pow_lt_pow_left₀ ht.2 (norm_nonneg _) two_ne_zero
-    rw [hsq, one_pow] at h1
-    have h2 : Real.cos w.arg < Real.cos |t| := by
-      rw [hcos w hwn, hwre, Real.cos_abs, div_lt_iff₀ hr]
-      refine lt_of_mul_lt_mul_left (a := 2 * x) ?_ (by positivity)
-      nlinarith
-    have h3 : |t| < w.arg := by
-      by_contra h4
-      exact h2.not_ge (Real.cos_le_cos_of_nonneg_of_le_pi
-        (Complex.arg_nonneg_iff.2 (by
-          simpa [hw, Complex.exp_ofReal_mul_I_im] using (Real.sin_pos_of_mem_Ioo hθm).le))
-        (abs_le.2 ⟨ht.1.1.le, ht.1.2.le⟩) (not_lt.1 h4))
-    exact abs_lt.1 h3
-  have hB : Ioo (-v.arg) v.arg ⊆ {t ∈ Ioo (-Real.pi) Real.pi |
-      ‖Complex.polarCoord.symm (r, t) - 1‖ < x ∧ x - 1 < r} := by
-    intro t ht
-    have h3 : |t| < v.arg := abs_lt.2 ht
-    have hπ : v.arg ≤ Real.pi := Complex.arg_le_pi v
-    refine ⟨abs_lt.1 (h3.trans_le hπ), ?_, hr1⟩
-    have h2 : Real.cos v.arg < Real.cos t := by
-      rw [← Real.cos_abs t]
-      exact Real.cos_lt_cos_of_nonneg_of_le_pi (abs_nonneg t) hπ h3
-    rw [hcos v hvn, hvre, div_lt_iff₀ hr] at h2
-    refine lt_of_pow_lt_pow_left₀ 2 hx0.le ?_
-    rw [show (1 : ℂ) = ((1 : ℝ) : ℂ) from Complex.ofReal_one.symm, hsq]
+  intro t ht
+  have h1 := pow_lt_pow_left₀ ht.2 (norm_nonneg _) two_ne_zero
+  rw [sq_norm_polarCoord_symm_sub, one_pow] at h1
+  have h2 : Real.cos w.arg < Real.cos |t| := by
+    rw [cos_arg_of_norm_eq hr hw, hwre, Real.cos_abs, div_lt_iff₀ hr, div_lt_iff₀ (by positivity)]
     nlinarith
+  have h3 : |t| < w.arg := by
+    by_contra h4
+    exact h2.not_ge (Real.cos_le_cos_of_nonneg_of_le_pi harg (abs_le.2 ⟨ht.1.1.le, ht.1.2.le⟩)
+      (not_lt.1 h4))
+  exact abs_lt.1 h3
+
+/-- The arc of `|u| = r` between the arguments `±arg v` lies in the disc `|u - 1| < x`. -/
+private theorem Ioo_arg_subset_arc {x r : ℝ} (hx : 0 < x) (hr : 0 < r) (hr1 : x - 1 < r) {v : ℂ}
+    (hv : ‖v‖ = r) (hvre : v.re = (r ^ 2 - x ^ 2 + 1) / 2) :
+    Ioo (-v.arg) v.arg ⊆ {t ∈ Ioo (-Real.pi) Real.pi |
+      ‖Complex.polarCoord.symm (r, t) - 1‖ < x ∧ x - 1 < r} := by
+  intro t ht
+  have h3 : |t| < v.arg := abs_lt.2 ht
+  have hπ : v.arg ≤ Real.pi := Complex.arg_le_pi v
+  refine ⟨abs_lt.1 (h3.trans_le hπ), ?_, hr1⟩
+  have h2 : Real.cos v.arg < Real.cos t := by
+    rw [← Real.cos_abs t]
+    exact Real.cos_lt_cos_of_nonneg_of_le_pi (abs_nonneg t) hπ h3
+  rw [cos_arg_of_norm_eq hr hv, hvre, div_lt_iff₀ hr] at h2
+  refine lt_of_pow_lt_pow_left₀ 2 hx.le ?_
+  rw [show (1 : ℂ) = ((1 : ℝ) : ℂ) from Complex.ofReal_one.symm, sq_norm_polarCoord_symm_sub]
+  nlinarith
+
+/-- The arcs of a circle `|u| = r` in the discs `|u - x| < 1` and `|u - 1| < x`: the length of the
+first is at most `x⁻¹` times that of the second. -/
+private theorem volume_arc_le {x r : ℝ} (hx : 1 < x) (hr : 0 < r) :
+    volume {t ∈ Ioo (-Real.pi) Real.pi | ‖Complex.polarCoord.symm (r, t) - x‖ < 1} ≤
+      ENNReal.ofReal x⁻¹ * volume {t ∈ Ioo (-Real.pi) Real.pi |
+        ‖Complex.polarCoord.symm (r, t) - 1‖ < x ∧ x - 1 < r} := by
+  have hx0 : 0 < x := zero_lt_one.trans hx
+  rcases eq_empty_or_nonempty
+    {t ∈ Ioo (-Real.pi) Real.pi | ‖Complex.polarCoord.symm (r, t) - x‖ < 1} with h | ⟨t₀, ht₀⟩
+  · rw [h, measure_empty]
+    exact zero_le
+  have h0 := pow_lt_pow_left₀ ht₀.2 (norm_nonneg _) two_ne_zero
+  rw [sq_norm_polarCoord_symm_sub, one_pow] at h0
+  have hrx : (r - x) ^ 2 < 1 := by
+    nlinarith [mul_le_mul_of_nonneg_left (Real.cos_le_one t₀) (by positivity : 0 ≤ 2 * r * x)]
+  have habs := abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hrx)
+  have hr1 : x - 1 < r := by linarith [habs.1]
+  obtain ⟨w, v, hw, hv, hwre, hvre, hwarg, harg⟩ :=
+    exists_points_on_circle hx hr hr1 (by linarith [habs.2])
   have harc : w.arg + w.arg ≤ x⁻¹ * (v.arg + v.arg) := by
     rw [inv_mul_eq_div, le_div_iff₀ hx0]
     linarith
-  refine (measure_mono hA).trans (le_trans ?_ (mul_le_mul_right (measure_mono hB) _))
+  refine (measure_mono (arc_subset_Ioo_arg hx0 hr hw hwre hwarg)).trans
+    (le_trans ?_ (mul_le_mul_right (measure_mono (Ioo_arg_subset_arc hx0 hr hr1 hv hvre)) _))
   rw [Real.volume_Ioo, Real.volume_Ioo, ← ENNReal.ofReal_mul (inv_nonneg.2 hx0.le)]
   simp only [sub_neg_eq_add]
   exact ENNReal.ofReal_le_ofReal harc
@@ -255,13 +275,13 @@ private theorem lintegral_indicator_radial {S : Set ℂ} (hS : MeasurableSet S) 
   rw [lintegral_indicator_const (hmr hS), Measure.restrict_apply (hmr hS), inter_comm]
   rfl
 
-/-- The integral over the disc. -/
+/-- `∫_𝔻 F dA` is `π⁻¹` times the integral of `1_𝔻 F` for the Lebesgue measure. -/
 private theorem lintegral_areaD_eq (F : ℂ → ℝ≥0∞) :
     ∫⁻ w, F w ∂areaD =
       (ENNReal.ofReal Real.pi)⁻¹ * ∫⁻ w, (Metric.ball (0 : ℂ) 1).indicator F w := by
   rw [areaD, lintegral_smul_measure, smul_eq_mul, lintegral_indicator measurableSet_ball]
 
-/-- The substitution `u = 1 + x w`. -/
+/-- `∫ H(1 + x w) = x⁻² ∫ H` for `x > 0`, by the substitution `u = 1 + x w`. -/
 private theorem lintegral_comp_one_add_mul {x : ℝ} (hx : 0 < x) {H : ℂ → ℝ≥0∞}
     (hH : Measurable H) :
     ∫⁻ w, H (1 + x * w) = ENNReal.ofReal (x ^ 2)⁻¹ * ∫⁻ u, H u := by
@@ -272,72 +292,90 @@ private theorem lintegral_comp_one_add_mul {x : ℝ} (hx : 0 < x) {H : ℂ → �
     lintegral_add_left_eq_self H (1 : ℂ)] at h2
   simpa only [Complex.real_smul] using h2.symm
 
-/-- The comparison of the areas in the proof of Lemma 4.1, for a radial function `Φ`: for `x > 1`,
-`∫_𝔻 Φ(|x + w|) dA(w) ≤ x ∫_{x-1 < |1 + x w|, |w| < 1} Φ(|1 + x w|) dA(w)`. -/
-theorem lintegral_areaD_le {x : ℝ} (hx : 1 < x) {Φ : ℝ → ℝ≥0∞} (hΦ : Measurable Φ) :
-    ∫⁻ w, Φ ‖x + w‖ ∂areaD ≤
-      ENNReal.ofReal x * ∫⁻ w in {w | x - 1 < ‖1 + x * w‖}, Φ ‖1 + x * w‖ ∂areaD := by
-  have hx0 : 0 < x := zero_lt_one.trans hx
+/-- `∫_𝔻 Φ(|x + w|) dA(w) = π⁻¹ ∫_{|u - x| < 1} Φ(|u|)`, by the substitution `u = x + w`. -/
+private theorem lintegral_areaD_norm_add (x : ℝ) (Φ : ℝ → ℝ≥0∞) :
+    ∫⁻ w, Φ ‖x + w‖ ∂areaD = (ENNReal.ofReal Real.pi)⁻¹ *
+      ∫⁻ u, {u : ℂ | ‖u - x‖ < 1}.indicator (fun u ↦ Φ ‖u‖) u := by
   set S : Set ℂ := {u | ‖u - x‖ < 1} with hS
+  rw [lintegral_areaD_eq, ← lintegral_add_left_eq_self (S.indicator fun u ↦ Φ ‖u‖) (x : ℂ)]
+  congr 1
+  refine lintegral_congr fun w ↦ ?_
+  have h : (x : ℂ) + w ∈ S ↔ w ∈ Metric.ball (0 : ℂ) 1 := by
+    simp [hS]
+  by_cases hw : w ∈ Metric.ball (0 : ℂ) 1
+  · rw [indicator_of_mem hw, indicator_of_mem (h.2 hw)]
+  · rw [indicator_of_notMem hw, indicator_of_notMem (mt h.1 hw)]
+
+/-- `∫_{x-1 < |1 + x w|, |w| < 1} Φ(|1 + x w|) dA(w) = π⁻¹ x⁻² ∫_{|u - 1| < x, |u| > x - 1} Φ(|u|)`,
+by the substitution `u = 1 + x w`. -/
+private theorem setLIntegral_areaD_norm_one_add_mul {x : ℝ} (hx : 0 < x) {Φ : ℝ → ℝ≥0∞}
+    (hΦ : Measurable Φ) :
+    ∫⁻ w in {w | x - 1 < ‖1 + x * w‖}, Φ ‖1 + x * w‖ ∂areaD =
+      (ENNReal.ofReal Real.pi)⁻¹ * (ENNReal.ofReal (x ^ 2)⁻¹ *
+        ∫⁻ u, {u : ℂ | ‖u - 1‖ < x ∧ x - 1 < ‖u‖}.indicator (fun u ↦ Φ ‖u‖) u) := by
+  set T : Set ℂ := {u | ‖u - 1‖ < x ∧ x - 1 < ‖u‖} with hT
+  have hTm : MeasurableSet T :=
+    (isOpen_lt (continuous_id.sub continuous_const).norm continuous_const).measurableSet.inter
+      (measurableSet_lt measurable_const measurable_norm)
+  have hm : MeasurableSet {w : ℂ | x - 1 < ‖1 + x * w‖} :=
+    measurableSet_lt measurable_const (by fun_prop)
+  rw [← lintegral_indicator hm, lintegral_areaD_eq,
+    ← lintegral_comp_one_add_mul hx ((show Measurable fun u : ℂ ↦ Φ ‖u‖ from
+      hΦ.comp measurable_norm).indicator hTm)]
+  congr 1
+  refine lintegral_congr fun w ↦ ?_
+  have h1 : ‖1 + (x : ℂ) * w - 1‖ = x * ‖w‖ := by
+    rw [add_sub_cancel_left, norm_mul, Complex.norm_real, Real.norm_of_nonneg hx.le]
+  have h2 : 1 + (x : ℂ) * w ∈ T ↔ w ∈ Metric.ball (0 : ℂ) 1 ∧ x - 1 < ‖1 + x * w‖ := by
+    rw [hT, mem_ofPred_eq, h1, mem_ball_zero_iff, mul_lt_iff_lt_one_right hx]
+  by_cases hT' : 1 + (x : ℂ) * w ∈ T
+  · have h3 := h2.1 hT'
+    have h4 : w ∈ {w : ℂ | x - 1 < ‖1 + x * w‖} := h3.2
+    rw [indicator_of_mem h3.1, indicator_of_mem h4, indicator_of_mem hT']
+  rw [indicator_of_notMem hT']
+  by_cases hb : w ∈ Metric.ball (0 : ℂ) 1
+  · rw [indicator_of_mem hb,
+      indicator_of_notMem (s := {w : ℂ | x - 1 < ‖1 + x * w‖}) fun h3 ↦ hT' (h2.2 ⟨hb, h3⟩)]
+  · rw [indicator_of_notMem hb]
+
+/-- The comparison in the plane: polar coordinates and `volume_arc_le` on each circle. -/
+private theorem lintegral_indicator_norm_le {x : ℝ} (hx : 1 < x) {Φ : ℝ → ℝ≥0∞}
+    (hΦ : Measurable Φ) :
+    ∫⁻ u, {u : ℂ | ‖u - x‖ < 1}.indicator (fun u ↦ Φ ‖u‖) u ≤ ENNReal.ofReal x⁻¹ *
+      ∫⁻ u, {u : ℂ | ‖u - 1‖ < x ∧ x - 1 < ‖u‖}.indicator (fun u ↦ Φ ‖u‖) u := by
+  set S : Set ℂ := {u | ‖u - x‖ < 1}
   set T : Set ℂ := {u | ‖u - 1‖ < x ∧ x - 1 < ‖u‖} with hT
   have hSm : MeasurableSet S :=
     (isOpen_lt (continuous_id.sub continuous_const).norm continuous_const).measurableSet
   have hTm : MeasurableSet T :=
     (isOpen_lt (continuous_id.sub continuous_const).norm continuous_const).measurableSet.inter
       (measurableSet_lt measurable_const measurable_norm)
-  have hL : ∫⁻ w, Φ ‖x + w‖ ∂areaD =
-      (ENNReal.ofReal Real.pi)⁻¹ * ∫⁻ u, S.indicator (fun u ↦ Φ ‖u‖) u := by
-    rw [lintegral_areaD_eq, ← lintegral_add_left_eq_self (S.indicator fun u ↦ Φ ‖u‖) (x : ℂ)]
-    congr 1
-    refine lintegral_congr fun w ↦ ?_
-    have h : (x : ℂ) + w ∈ S ↔ w ∈ Metric.ball (0 : ℂ) 1 := by
-      simp [hS]
-    by_cases hw : w ∈ Metric.ball (0 : ℂ) 1
-    · rw [indicator_of_mem hw, indicator_of_mem (h.2 hw)]
-    · rw [indicator_of_notMem hw, indicator_of_notMem (mt h.1 hw)]
-  have hR : ∫⁻ w in {w | x - 1 < ‖1 + x * w‖}, Φ ‖1 + x * w‖ ∂areaD =
-      (ENNReal.ofReal Real.pi)⁻¹ *
-        (ENNReal.ofReal (x ^ 2)⁻¹ * ∫⁻ u, T.indicator (fun u ↦ Φ ‖u‖) u) := by
-    have hm : MeasurableSet {w : ℂ | x - 1 < ‖1 + x * w‖} :=
-      measurableSet_lt measurable_const (by fun_prop)
-    rw [← lintegral_indicator hm, lintegral_areaD_eq,
-      ← lintegral_comp_one_add_mul hx0 ((show Measurable fun u : ℂ ↦ Φ ‖u‖ from
-        hΦ.comp measurable_norm).indicator hTm)]
-    congr 1
-    refine lintegral_congr fun w ↦ ?_
-    have h1 : ‖1 + (x : ℂ) * w - 1‖ = x * ‖w‖ := by
-      rw [add_sub_cancel_left, norm_mul, Complex.norm_real, Real.norm_of_nonneg hx0.le]
-    have h2 : 1 + (x : ℂ) * w ∈ T ↔ w ∈ Metric.ball (0 : ℂ) 1 ∧ x - 1 < ‖1 + x * w‖ := by
-      rw [hT, mem_ofPred_eq, h1, mem_ball_zero_iff, mul_lt_iff_lt_one_right hx0]
-    by_cases hT' : 1 + (x : ℂ) * w ∈ T
-    · have h3 := h2.1 hT'
-      have h4 : w ∈ {w : ℂ | x - 1 < ‖1 + x * w‖} := h3.2
-      rw [indicator_of_mem h3.1, indicator_of_mem h4, indicator_of_mem hT']
-    rw [indicator_of_notMem hT']
-    by_cases hb : w ∈ Metric.ball (0 : ℂ) 1
-    · rw [indicator_of_mem hb,
-        indicator_of_notMem (s := {w : ℂ | x - 1 < ‖1 + x * w‖}) fun h3 ↦ hT' (h2.2 ⟨hb, h3⟩)]
-    · rw [indicator_of_notMem hb]
-  have hmain : ∫⁻ u, S.indicator (fun u ↦ Φ ‖u‖) u ≤
-      ENNReal.ofReal x⁻¹ * ∫⁻ u, T.indicator (fun u ↦ Φ ‖u‖) u := by
-    rw [lintegral_indicator_radial hSm hΦ, lintegral_indicator_radial hTm hΦ,
-      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-    rw [mul_left_comm (ENNReal.ofReal x⁻¹)]
-    refine mul_le_mul_right ?_ _
-    have hT' : {t ∈ Ioo (-Real.pi) Real.pi | Complex.polarCoord.symm (r, t) ∈ T} =
-        {t ∈ Ioo (-Real.pi) Real.pi |
-          ‖Complex.polarCoord.symm (r, t) - 1‖ < x ∧ x - 1 < r} := by
-      ext t
-      simp only [hT, mem_ofPred_eq, Complex.norm_polarCoord_symm, abs_of_pos hr]
-    rw [hT']
-    exact volume_arc_le hx hr
+  rw [lintegral_indicator_radial hSm hΦ, lintegral_indicator_radial hTm hΦ,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+  rw [mul_left_comm (ENNReal.ofReal x⁻¹)]
+  refine mul_le_mul_right ?_ _
+  have hT' : {t ∈ Ioo (-Real.pi) Real.pi | Complex.polarCoord.symm (r, t) ∈ T} =
+      {t ∈ Ioo (-Real.pi) Real.pi |
+        ‖Complex.polarCoord.symm (r, t) - 1‖ < x ∧ x - 1 < r} := by
+    ext t
+    simp only [hT, mem_ofPred_eq, Complex.norm_polarCoord_symm, abs_of_pos hr]
+  rw [hT']
+  exact volume_arc_le hx hr
+
+/-- The comparison of the areas in the proof of Lemma 4.1, for a radial function `Φ`: for `x > 1`,
+`∫_𝔻 Φ(|x + w|) dA(w) ≤ x ∫_{x-1 < |1 + x w|, |w| < 1} Φ(|1 + x w|) dA(w)`. -/
+theorem lintegral_areaD_le {x : ℝ} (hx : 1 < x) {Φ : ℝ → ℝ≥0∞} (hΦ : Measurable Φ) :
+    ∫⁻ w, Φ ‖x + w‖ ∂areaD ≤
+      ENNReal.ofReal x * ∫⁻ w in {w | x - 1 < ‖1 + x * w‖}, Φ ‖1 + x * w‖ ∂areaD := by
+  have hx0 : 0 < x := zero_lt_one.trans hx
   have hxx : ENNReal.ofReal x * ENNReal.ofReal (x ^ 2)⁻¹ = ENNReal.ofReal x⁻¹ := by
     rw [← ENNReal.ofReal_mul hx0.le]
     congr 1
     field_simp
-  rw [hL, hR, mul_left_comm (ENNReal.ofReal x), ← mul_assoc (ENNReal.ofReal x), hxx]
-  exact mul_le_mul_right hmain _
+  rw [lintegral_areaD_norm_add, setLIntegral_areaD_norm_one_add_mul hx0 hΦ,
+    mul_left_comm (ENNReal.ofReal x), ← mul_assoc (ENNReal.ofReal x), hxx]
+  exact mul_le_mul_right (lintegral_indicator_norm_le hx hΦ) _
 
 /-- The integral means of `|z + c|^q` on the circle of radius `R > 0` are positive. -/
 private theorem lintegral_circle_rpow_pos (q : ℝ) {R : ℝ} (hR : 0 < R) (c : ℂ) :

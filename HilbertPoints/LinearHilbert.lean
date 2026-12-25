@@ -188,6 +188,14 @@ private theorem coeff_comp_monoMap_of_not_dvd {m : ℕ} (hm : 0 < m) (G : (ι �
     mul_left_cancel₀ hne (hinv.symm.trans (mul_one I).symm)
   simpa using congrArg conj h1
 
+omit [Fintype ι] [Countable ι] in
+/-- A frequency all of whose entries are divisible by `m` is `m` times a frequency. -/
+private theorem exists_zsmul_eq_of_forall_dvd {m : ℕ} {α : ι →₀ ℤ} (h : ∀ j, (m : ℤ) ∣ α j) :
+    ∃ β : ι →₀ ℤ, (m : ℤ) • β = α := by
+  refine ⟨α.mapRange (· / (m : ℤ)) (by simp), ?_⟩
+  ext j
+  simp [Int.mul_ediv_cancel' (h j)]
+
 omit [Fintype ι] in
 /-- `H^p` is preserved by `z ↦ z^m`. -/
 private theorem memHardy_comp_monoMap {m : ℕ} (hm : 0 < m) {G : (ι → Circle) → ℂ} {p : ℝ≥0∞}
@@ -198,10 +206,7 @@ private theorem memHardy_comp_monoMap {m : ℕ} (hm : 0 < m) {G : (ι → Circle
   swap
   · obtain ⟨j, hj⟩ := not_forall.1 h
     exact coeff_comp_monoMap_of_not_dvd hm G hj
-  obtain ⟨β, rfl⟩ : ∃ β : ι →₀ ℤ, (m : ℤ) • β = α := by
-    refine ⟨α.mapRange (· / (m : ℤ)) (by simp), ?_⟩
-    ext j
-    simp [Int.mul_ediv_cancel' (h j)]
+  obtain ⟨β, rfl⟩ := exists_zsmul_eq_of_forall_dvd h
   rw [coeff_comp_monoMap hm (hG.memLp.integrable hp).aestronglyMeasurable]
   refine hG.coeff_eq_zero β fun hβ ↦ hα fun j ↦ ?_
   simpa using mul_nonneg (Int.natCast_nonneg m) (hβ j)
@@ -220,10 +225,7 @@ private theorem isRieszProj_comp_monoMap {m : ℕ} (hm : 0 < m) {ψ χ : (ι →
   · obtain ⟨j, hj⟩ := not_forall.1 hd
     rw [coeff_comp_monoMap_of_not_dvd hm _ hj, eq_comm, indicator_apply_eq_zero]
     exact fun _ ↦ coeff_comp_monoMap_of_not_dvd hm _ hj
-  obtain ⟨β, rfl⟩ : ∃ β : ι →₀ ℤ, (m : ℤ) • β = α := by
-    refine ⟨α.mapRange (· / (m : ℤ)) (by simp), ?_⟩
-    ext j
-    simp [Int.mul_ediv_cancel' (hd j)]
+  obtain ⟨β, rfl⟩ := exists_zsmul_eq_of_forall_dvd hd
   have hβ : (m : ℤ) • β ∈ cone ι ↔ β ∈ cone ι := by
     refine forall_congr' fun j ↦ ?_
     simpa using mul_nonneg_iff_of_pos_left (b := β j) (Int.natCast_pos.2 hm)
@@ -492,8 +494,8 @@ theorem sameModulus_of_isHilbertPoint_two_variables {p : ℝ≥0∞} (hp : 1 ≤
   · rfl
 
 /-- **Conjecture 3.1** of the paper: Theorem 1.4 holds for `1 ≤ p < 2`. It is true for `d = 2`
-(`sameModulus_of_isHilbertPoint_two_variables`) and **false** for `d = 3`
-(`not_conjecture31`). -/
+(`sameModulus_of_isHilbertPoint_two_variables`) and **false** for `d = 3` and every `p < 2`
+close to `2` (`not_conjecture31`). -/
 @[expose] def Conjecture31 : Prop :=
   ∀ (d : ℕ) (p : ℝ), 1 ≤ p → p < 2 → ∀ c : Fin d → ℂ,
     IsHilbertPoint (.ofReal p) (lin c) → SameModulus c

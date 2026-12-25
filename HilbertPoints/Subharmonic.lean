@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HilbertPoints.DiscMeans
-import AnalysisToolkit.CirclePolynomials.Basic
 import AnalysisToolkit.CirclePolynomials.Hardy
 
 /-!
@@ -24,8 +23,9 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {p : ℝ}
 
-/-- The integral means of `|z + c|^q` are monotone in the radius. -/
-private theorem monotone_means {q R S : ℝ} (hq : 0 < q) (hR : 0 ≤ R) (hRS : R ≤ S) (c : ℂ) :
+/-- The integral means of the subharmonic function `|z + c|^q`, `q > 0`, increase with the
+radius. -/
+theorem integral_haarC_mono {q R S : ℝ} (hq : 0 < q) (hR : 0 ≤ R) (hRS : R ≤ S) (c : ℂ) :
     ∫ z : Circle, ‖(R : ℂ) * z + c‖ ^ q ∂haarC ≤ ∫ z : Circle, ‖(S : ℂ) * z + c‖ ^ q ∂haarC := by
   have key (r : ℝ) : ∫ z : Circle, ‖(r : ℂ) * z + c‖ ^ q ∂haarC =
       Real.circleAverage (fun z ↦ ‖z + c‖ ^ q) 0 r := by
@@ -45,9 +45,37 @@ private theorem continuous_means {q : ℝ} (hq : 0 < q) (c : ℂ) :
   have := continuous_parametric_integral_of_continuous (μ := haarC) h isCompact_univ
   simpa only [Measure.restrict_univ] using this
 
-/-- The strict mean value inequality for a radius smaller than `|c|`. -/
-private theorem norm_rpow_lt_means {q R : ℝ} (hq : 0 < q) (hR : 0 < R) {c : ℂ} (hRc : R < ‖c‖) :
-    ‖c‖ ^ q < ∫ z : Circle, ‖(R : ℂ) * z + c‖ ^ q ∂haarC := by
+/-- A continuous function on `𝕋` with mean `1` that is not constant has `∫ |g|² > 1`, since
+`∫ |g|² = 1 + ∫ |g - 1|²`. -/
+private theorem one_lt_integral_sq_norm {g : Circle → ℂ} (hg : Continuous g)
+    (hmean : ∫ z, g z ∂haarC = 1) {ζ : Circle} (hζ : g ζ ≠ 1) : 1 < ∫ z, ‖g z‖ ^ 2 ∂haarC := by
+  have hint : Integrable g haarC := hg.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hint2 : Integrable (fun z : Circle ↦ ‖g z - 1‖ ^ 2) haarC :=
+    ((hg.sub continuous_const).norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hpt (z : Circle) : ‖g z‖ ^ 2 = ‖g z - 1‖ ^ 2 + 2 * (g z).re - 1 := by
+    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+      Complex.one_re, Complex.one_im]
+    ring
+  have hre : ∫ z, (g z).re ∂haarC = 1 := (integral_re hint).trans (by rw [hmean]; simp)
+  have hr : Integrable (fun z : Circle ↦ 2 * (g z).re) haarC := hint.re.const_mul 2
+  have hs : Integrable (fun z : Circle ↦ ‖g z - 1‖ ^ 2 + 2 * (g z).re) haarC := hint2.add hr
+  have hval : ∫ z, ‖g z‖ ^ 2 ∂haarC = ∫ z, ‖g z - 1‖ ^ 2 ∂haarC + 1 := by
+    simp_rw [hpt]
+    rw [integral_sub hs (integrable_const 1), integral_add hint2 hr, integral_const_mul, hre,
+      integral_const, probReal_univ, one_smul]
+    ring
+  have hpos : 0 < ∫ z, ‖g z - 1‖ ^ 2 ∂haarC :=
+    ((hg.sub continuous_const).norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero
+      (.of_compactSpace _) (fun _ ↦ sq_nonneg _)
+      (pow_ne_zero _ (norm_ne_zero_iff.2 (sub_ne_zero.2 hζ)))
+  rw [hval]
+  linarith
+
+/-- For `0 < R < |c|` the function `|R z + c|^q` on `𝕋` is `|c|^q |g|²`, where
+`g(z) = (1 + R z / c)^{q/2}` is continuous, has mean `1` and is not identically `1`. -/
+private theorem exists_binomial_sqrt {q R : ℝ} (hq : 0 < q) (hR : 0 < R) {c : ℂ}
+    (hRc : R < ‖c‖) : ∃ g : Circle → ℂ, Continuous g ∧ ∫ z, g z ∂haarC = 1 ∧ (∃ ζ, g ζ ≠ 1) ∧
+      ∀ z : Circle, ‖(R : ℂ) * z + c‖ ^ q = ‖c‖ ^ q * ‖g z‖ ^ 2 := by
   have hc0 : 0 < ‖c‖ := hR.trans hRc
   have hc : c ≠ 0 := norm_pos_iff.1 hc0
   set t : ℝ := R / ‖c‖ with ht
@@ -70,58 +98,41 @@ private theorem norm_rpow_lt_means {q R : ℝ} (hq : 0 < q) (hR : 0 < R) {c : �
     · refine DifferentiableOn.diffContOnCl fun z hz ↦ (hdiff z ?_).differentiableWithinAt
       rw [abs_one, closure_ball _ one_ne_zero, mem_closedBall_zero_iff] at hz
       exact hz
-  have hint : Integrable (fun z : Circle ↦ g z) haarC :=
-    hcont.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hint2 : Integrable (fun z : Circle ↦ ‖g z - 1‖ ^ 2) haarC :=
-    ((hcont.sub continuous_const).norm.pow 2).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
-  have hpt (z : Circle) : ‖(R : ℂ) * z + c‖ ^ q = ‖c‖ ^ q * (‖g z - 1‖ ^ 2 + 2 * (g z).re - 1) := by
-    have h1 : (R : ℂ) * z + c = c * (1 + R / c * z) := by
-      field_simp
-      ring
-    have h2 : ‖g z‖ ^ 2 = ‖1 + R / c * z‖ ^ q := by
-      rw [hg]
-      simp only [Complex.norm_cpow_real]
-      rw [← Real.rpow_mul_natCast (norm_nonneg _)]
-      congr 1
-      push_cast
-      ring
-    rw [h1, norm_mul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _), ← h2]
-    congr 1
-    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-      Complex.one_re, Complex.one_im]
-    ring
-  have hre : ∫ z : Circle, (g z).re ∂haarC = 1 :=
-    (integral_re hint).trans (by rw [hmean]; simp)
-  have hval : ∫ z : Circle, ‖(R : ℂ) * z + c‖ ^ q ∂haarC =
-      ‖c‖ ^ q * (∫ z : Circle, ‖g z - 1‖ ^ 2 ∂haarC + 1) := by
-    have hr : Integrable (fun z : Circle ↦ 2 * (g z).re) haarC := hint.re.const_mul 2
-    have hs : Integrable (fun z : Circle ↦ ‖g z - 1‖ ^ 2 + 2 * (g z).re) haarC := hint2.add hr
-    simp_rw [hpt]
-    rw [integral_const_mul, integral_sub hs (integrable_const 1), integral_add hint2 hr,
-      integral_const_mul, hre, integral_const, probReal_univ, one_smul]
-    ring
-  have hpos : 0 < ∫ z : Circle, ‖g z - 1‖ ^ 2 ∂haarC := by
+  have hne : ∃ ζ : Circle, g ζ ≠ 1 := by
     have hζ : ‖c / (‖c‖ : ℂ)‖ = 1 := by
       rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hc0.le, div_self hc0.ne']
-    set ζ : Circle := ⟨c / (‖c‖ : ℂ), mem_sphere_zero_iff_norm.2 hζ⟩
-    have hgζ : g ζ = (((1 + t) ^ (q / 2) : ℝ) : ℂ) := by
-      have h1 : 1 + (R : ℂ) / c * (ζ : ℂ) = ((1 + t : ℝ) : ℂ) := by
-        change 1 + (R : ℂ) / c * (c / (‖c‖ : ℂ)) = _
-        rw [ht]
-        push_cast
-        field_simp
+    refine ⟨⟨c / (‖c‖ : ℂ), mem_sphere_zero_iff_norm.2 hζ⟩, ?_⟩
+    have h1 : 1 + (R : ℂ) / c * (c / (‖c‖ : ℂ)) = ((1 + t : ℝ) : ℂ) := by
+      rw [ht]
+      push_cast
+      field_simp
+    have h2 : g (c / (‖c‖ : ℂ)) = (((1 + t) ^ (q / 2) : ℝ) : ℂ) := by
       simp only [hg, h1]
       exact (Complex.ofReal_cpow (by positivity) _).symm
-    have hne : ‖g ζ - 1‖ ^ 2 ≠ 0 := by
-      have h1 : 1 < (1 + t) ^ (q / 2) := Real.one_lt_rpow (by linarith) (by positivity)
-      rw [hgζ]
-      refine pow_ne_zero _ (norm_ne_zero_iff.2 (sub_ne_zero.2 ?_))
-      exact_mod_cast h1.ne'
-    exact ((hcont.sub continuous_const).norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero
-      (.of_compactSpace _) (fun _ ↦ sq_nonneg _) hne
-  rw [hval]
-  exact lt_mul_of_one_lt_right (Real.rpow_pos_of_pos hc0 q) (by linarith)
+    change g (c / (‖c‖ : ℂ)) ≠ 1
+    rw [h2]
+    exact_mod_cast (Real.one_lt_rpow (x := 1 + t) (by linarith) (half_pos hq)).ne'
+  refine ⟨fun z ↦ g z, hcont, hmean, hne, fun z ↦ ?_⟩
+  have h1 : (R : ℂ) * z + c = c * (1 + R / c * z) := by
+    field_simp
+    ring
+  have h2 : ‖g z‖ ^ 2 = ‖1 + R / c * z‖ ^ q := by
+    rw [hg]
+    simp only [Complex.norm_cpow_real]
+    rw [← Real.rpow_mul_natCast (norm_nonneg _)]
+    congr 1
+    push_cast
+    ring
+  rw [h1, norm_mul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _), ← h2]
+
+/-- The strict mean value inequality for a radius smaller than `|c|`. -/
+private theorem norm_rpow_lt_means {q R : ℝ} (hq : 0 < q) (hR : 0 < R) {c : ℂ} (hRc : R < ‖c‖) :
+    ‖c‖ ^ q < ∫ z : Circle, ‖(R : ℂ) * z + c‖ ^ q ∂haarC := by
+  obtain ⟨g, hcont, hmean, ⟨ζ, hζ⟩, hpt⟩ := exists_binomial_sqrt hq hR hRc
+  simp_rw [hpt]
+  rw [integral_const_mul]
+  exact lt_mul_of_one_lt_right (Real.rpow_pos_of_pos (hR.trans hRc) q)
+    (one_lt_integral_sq_norm hcont hmean hζ)
 
 /-- The disc charges the open sets that meet it. -/
 private theorem areaD_pos_of_isOpen {U : Set ℂ} (hU : IsOpen U) {w : ℂ} (hw : w ∈ U)
@@ -148,13 +159,7 @@ theorem norm_rpow_lt_integral_haarC {q R : ℝ} (hq : 0 < q) (hR : 0 < R) (c : �
   have hc0 : 0 < ‖c‖ := norm_pos_iff.2 hc
   have h1 : 0 < min R (‖c‖ / 2) := lt_min hR (by positivity)
   exact (norm_rpow_lt_means hq h1 ((min_le_right _ _).trans_lt (by linarith))).trans_le
-    (monotone_means hq h1.le (min_le_left _ _) c)
-
-/-- The integral means of the subharmonic function `|z + c|^q`, `q > 0`, increase with the
-radius. -/
-theorem integral_haarC_mono {q R S : ℝ} (hq : 0 < q) (hR : 0 ≤ R) (hRS : R ≤ S) (c : ℂ) :
-    ∫ z : Circle, ‖(R : ℂ) * z + c‖ ^ q ∂haarC ≤ ∫ z : Circle, ‖(S : ℂ) * z + c‖ ^ q ∂haarC := by
-  exact monotone_means hq hR hRS c
+    (integral_haarC_mono hq h1.le (min_le_left _ _) c)
 
 /-- (3.9): `|a w + b| < |a + b w|` in the unit disc, for `a > b > 0`. -/
 theorem norm_mul_add_lt {a b : ℝ} (hb : 0 < b) (hab : b < a) {w : ℂ} (hw : ‖w‖ < 1) :
@@ -185,7 +190,7 @@ theorem lemma_3_1 (hp : 2 < p) {a b : ℝ} (hb : 0 < b) (hab : b < a) (c : ℂ) 
     filter_upwards [ae_areaD 0] with w hw
     have h0 : 0 ≤ M ‖(u : ℂ) * w + v‖ := integral_nonneg fun _ ↦ by positivity
     rw [Real.norm_of_nonneg h0]
-    refine monotone_means hq (norm_nonneg _) ((norm_add_le _ _).trans (add_le_add ?_ ?_)) c
+    refine integral_haarC_mono hq (norm_nonneg _) ((norm_add_le _ _).trans (add_le_add ?_ ?_)) c
     · rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
       exact mul_le_of_le_one_right (abs_nonneg u) hw.1.le
     · simp
@@ -196,7 +201,7 @@ theorem lemma_3_1 (hp : 2 < p) {a b : ℝ} (hb : 0 < b) (hab : b < a) (c : ℂ) 
       (hMc.comp (by fun_prop : Continuous fun w : ℂ ↦ ‖(a : ℂ) * w + b‖))
   have hnn : 0 ≤ᵐ[areaD] F := by
     filter_upwards [ae_areaD 0] with w hw
-    refine sub_nonneg.2 (monotone_means hq (norm_nonneg _) ?_ c)
+    refine sub_nonneg.2 (integral_haarC_mono hq (norm_nonneg _) ?_ c)
     rw [add_comm (b * w : ℂ)]
     exact (norm_mul_add_lt hb hab hw.1).le
   refine (integral_pos_iff_support_of_nonneg_ae hnn ((hint b a).sub (hint a b))).2 ?_

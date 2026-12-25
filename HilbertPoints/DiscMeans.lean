@@ -173,15 +173,11 @@ theorem exists_lintegral_areaD_le (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (R : �
   · refine ⟨(‖a‖ + |R|) ^ q, fun c hc ↦ ?_⟩
     have hb : ∀ᵐ w ∂areaD, ENNReal.ofReal (‖a * w + c‖ ^ q) ≤
         ENNReal.ofReal ((‖a‖ + |R|) ^ q) := by
-      have hae : ∀ᵐ w ∂areaD, ‖w‖ ≤ 1 := by
-        refine Measure.ae_smul_measure ?_ _
-        filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
-        exact (mem_ball_zero_iff.1 hw).le
-      filter_upwards [hae] with w hw
+      filter_upwards [ae_norm_lt_one_areaD] with w hw
       refine ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (norm_nonneg _) ?_ h0)
       refine (norm_add_le _ _).trans (add_le_add ?_ (hc.trans (le_abs_self R)))
       rw [norm_mul]
-      exact mul_le_of_le_one_right (norm_nonneg _) hw
+      exact mul_le_of_le_one_right (norm_nonneg _) hw.le
     exact (lintegral_mono_ae hb).trans (by simp)
   · set I := ∫⁻ u, ENNReal.ofReal (‖u‖ ^ q) ∂areaD with hI
     have hIt : I ≠ ∞ := lintegral_areaD_norm_rpow_ne_top hq
@@ -258,8 +254,8 @@ private theorem integrable_norm_mul_add_rpow {X : Type*} [MeasurableSpace X] (hq
 
 /-- `(z, w) ↦ |a w + b z + c|^q` is integrable on `𝕋 × 𝔻` for `q > -2`, `a ≠ 0`. -/
 theorem integrable_discMean (hq : -2 < q) {a : ℂ} (ha : a ≠ 0) (b c : ℂ) :
-    Integrable (fun x : Circle × ℂ ↦ ‖a * x.2 + b * x.1 + c‖ ^ q) (haarC.prod areaD) := by
-  exact (integrable_norm_mul_add_rpow hq ha (C := fun z : Circle ↦ b * z + c) (by fun_prop)
+    Integrable (fun x : Circle × ℂ ↦ ‖a * x.2 + b * x.1 + c‖ ^ q) (haarC.prod areaD) :=
+  (integrable_norm_mul_add_rpow hq ha (C := fun z : Circle ↦ b * z + c) (by fun_prop)
     (R := ‖b‖ + ‖c‖) (fun z ↦ (norm_add_le _ _).trans (by simp)) haarC).congr
     (.of_forall fun x ↦ by simp only [add_assoc])
 
@@ -398,6 +394,29 @@ private theorem lintegral_torus_disc [Countable ι] [DecidableEq ι] (j : ι)
   · exact (hm2.mul (by fun_prop : Measurable fun p : ℝ × (ι → Circle) ↦
       ENNReal.ofReal (2 * p.1))).aemeasurable
 
+/-- `|φ_j(z, r)|^q 2r ≥ 0` for almost every `(r, z)` in `(0, 1] × 𝕋^d`. -/
+private theorem ae_norm_linAt_rpow_mul_nonneg [DecidableEq ι] (c : ι → ℂ) (j : ι) (q : ℝ) :
+    ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)).prod (haarT ι),
+      0 ≤ ‖linAt c j x.1 x.2‖ ^ q * (2 * x.1) := by
+  refine Measure.quasiMeasurePreserving_fst.ae
+    (p := fun r : ℝ ↦ r ∈ Ioc (0 : ℝ) 1) (ae_restrict_mem measurableSet_Ioc) |>.mono
+    fun x hx ↦ ?_
+  have : 0 ≤ x.1 := hx.1.le
+  positivity
+
+/-- The integral of `|φ_j(z, r)|^q 2r` over `(0, 1] × 𝕋^d` as an integral over `𝕋^d × 𝔻`. -/
+private theorem lintegral_norm_linAt_rpow_mul [DecidableEq ι] (c : ι → ℂ) (j : ι) (q : ℝ) :
+    ∫⁻ r in Ioc (0 : ℝ) 1, ∫⁻ z, ENNReal.ofReal (‖linAt c j r z‖ ^ q * (2 * r)) ∂haarT ι =
+      ∫⁻ z, ∫⁻ w, ENNReal.ofReal
+        (‖c j * w + ∑ i ∈ Finset.univ.erase j, c i * z i‖ ^ q) ∂areaD ∂haarT ι := by
+  rw [← lintegral_torus_disc j
+    (F := fun w z ↦ ENNReal.ofReal (‖c j * w + ∑ i ∈ Finset.univ.erase j, c i * z i‖ ^ q))
+    (by fun_prop) (fun w z u ↦ by rw [sum_erase_mul_mulSingle])]
+  refine lintegral_congr fun r ↦ ?_
+  rw [← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr fun z ↦ ?_
+  rw [linAt_eq, ENNReal.ofReal_mul (by positivity)]
+
 /-- `(z, w) ↦ |c_j w + ∑_{i ≠ j} c_i z_i|^q` is integrable on `𝕋^d × 𝔻`. -/
 theorem integrable_norm_add_rest [DecidableEq ι] (hq : -2 < q) {c : ι → ℂ} {j : ι}
     (hj : c j ≠ 0) :
@@ -417,30 +436,13 @@ theorem integrable_norm_linAt_rpow [DecidableEq ι]
   have hm : Measurable fun x : ℝ × (ι → Circle) ↦ ‖linAt c j x.1 x.2‖ ^ q * (2 * x.1) := by
     simp_rw [linAt_eq]
     fun_prop
-  have h0 : ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)).prod (haarT ι),
-      0 ≤ ‖linAt c j x.1 x.2‖ ^ q * (2 * x.1) := by
-    refine Measure.quasiMeasurePreserving_fst.ae
-      (p := fun r : ℝ ↦ r ∈ Ioc (0 : ℝ) 1) (ae_restrict_mem measurableSet_Ioc) |>.mono
-      fun x hx ↦ ?_
-    have : 0 ≤ x.1 := hx.1.le
-    positivity
-  refine ⟨hm.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal h0).2 ?_⟩
-  have hint := integrable_norm_add_rest hq hj
-  rw [lintegral_prod _ hm.ennreal_ofReal.aemeasurable]
-  have h1 : ∫⁻ r in Ioc (0 : ℝ) 1, ∫⁻ z, ENNReal.ofReal (‖linAt c j r z‖ ^ q * (2 * r))
-        ∂haarT ι =
-      ∫⁻ r in Ioc (0 : ℝ) 1, (∫⁻ z, ENNReal.ofReal
-        (‖c j * (r * z j) + ∑ i ∈ Finset.univ.erase j, c i * z i‖ ^ q) ∂haarT ι) *
-        ENNReal.ofReal (2 * r) := by
-    refine lintegral_congr fun r ↦ ?_
-    rw [← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_congr fun z ↦ ?_
-    rw [linAt_eq, ENNReal.ofReal_mul (by positivity)]
-  rw [h1, lintegral_torus_disc j
-    (F := fun w z ↦ ENNReal.ofReal (‖c j * w + ∑ i ∈ Finset.univ.erase j, c i * z i‖ ^ q))
-    (by fun_prop) (fun w z u ↦ by rw [sum_erase_mul_mulSingle])]
-  have h2 := hint.lintegral_lt_top
-  rwa [lintegral_prod _ (by fun_prop)] at h2
+  refine ⟨hm.aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (ae_norm_linAt_rpow_mul_nonneg c j q)).2 ?_⟩
+  rw [lintegral_prod _ hm.ennreal_ofReal.aemeasurable, lintegral_norm_linAt_rpow_mul]
+  have h2 := (integrable_norm_add_rest hq hj).hasFiniteIntegral
+  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun x ↦ by positivity),
+    lintegral_prod _ (by fun_prop)] at h2
+  exact h2
 
 /-- The integral of Theorem 1.2 as an integral over the disc, with the other variables fixed. -/
 theorem radialMean_eq_integral_areaD [DecidableEq ι]
@@ -457,26 +459,14 @@ theorem radialMean_eq_integral_areaD [DecidableEq ι]
   have h2 : ∫ z, (∫ w, ‖c j * w + ∑ i ∈ Finset.univ.erase j, c i * z i‖ ^ q ∂areaD) ∂haarT ι =
       ∫ x, ‖c j * x.2 + ∑ i ∈ Finset.univ.erase j, c i * x.1 i‖ ^ q ∂(haarT ι).prod areaD :=
     (integral_prod _ hint2).symm
-  have h0 : ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)).prod (haarT ι),
-      0 ≤ ‖linAt c j x.1 x.2‖ ^ q * (2 * x.1) := by
-    refine Measure.quasiMeasurePreserving_fst.ae
-      (p := fun r : ℝ ↦ r ∈ Ioc (0 : ℝ) 1) (ae_restrict_mem measurableSet_Ioc) |>.mono
-      fun x hx ↦ ?_
-    have : 0 ≤ x.1 := hx.1.le
-    positivity
-  rw [h1, h2, integral_eq_lintegral_of_nonneg_ae h0 hint.aestronglyMeasurable,
+  rw [h1, h2, integral_eq_lintegral_of_nonneg_ae (ae_norm_linAt_rpow_mul_nonneg c j q)
+      hint.aestronglyMeasurable,
     integral_eq_lintegral_of_nonneg_ae (.of_forall fun x ↦ by positivity)
       hint2.aestronglyMeasurable]
   congr 1
   rw [lintegral_prod _ hint.aestronglyMeasurable.aemeasurable.ennreal_ofReal,
     lintegral_prod _ hint2.aestronglyMeasurable.aemeasurable.ennreal_ofReal,
-    ← lintegral_torus_disc j
-      (F := fun w z ↦ ENNReal.ofReal (‖c j * w + ∑ i ∈ Finset.univ.erase j, c i * z i‖ ^ q))
-      (by fun_prop) (fun w z u ↦ by rw [sum_erase_mul_mulSingle])]
-  refine lintegral_congr fun r ↦ ?_
-  rw [← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
-  refine lintegral_congr fun z ↦ ?_
-  rw [linAt_eq, ENNReal.ofReal_mul (by positivity)]
+    lintegral_norm_linAt_rpow_mul]
 
 /-- The integral of Theorem 1.2 in terms of `discMean`, with all variables but two fixed. -/
 theorem radialMean_eq_integral_discMean [DecidableEq ι]

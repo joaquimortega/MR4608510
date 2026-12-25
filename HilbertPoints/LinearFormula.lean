@@ -34,12 +34,14 @@ theorem lin_eq_trigPoly (c : ι → ℂ) : lin c = trigPoly (linPoly c) := by
   funext z
   simp [linPoly, trigPoly_sum, trigPoly_single, mono_single, lin, linForm]
 
-private lemma coeff_lin (c : ι → ℂ) (α : ι →₀ ℤ) [DecidableEq (ι →₀ ℤ)] :
+/-- The Fourier coefficients of `∑ c_j z_j`. -/
+private theorem coeff_lin (c : ι → ℂ) (α : ι →₀ ℤ) [DecidableEq (ι →₀ ℤ)] :
     coeff (lin c) α = ∑ j, if Finsupp.single j 1 = α then c j else 0 := by
   rw [lin_eq_trigPoly, coeff_trigPoly, linPoly, Finsupp.finsetSum_apply]
   simp_rw [Finsupp.single_apply]
 
-private lemma isAnalytic_linPoly (c : ι → ℂ) : IsAnalytic (linPoly c) := by
+/-- The frequencies `e_j` of `∑ c_j z_j` are in the cone. -/
+private theorem isAnalytic_linPoly (c : ι → ℂ) : IsAnalytic (linPoly c) := by
   classical
   intro α hα
   obtain ⟨j, -, hj⟩ := Finset.mem_biUnion.1 (Finsupp.support_finsetSum hα)
@@ -53,7 +55,6 @@ theorem memHardy_lin (c : ι → ℂ) (p : ℝ≥0∞) : MemHardy p (lin c) := b
   rw [lin_eq_trigPoly]
   exact memHardy_trigPoly (isAnalytic_linPoly c) p
 
-
 /-- The Fourier coefficient of `φ(z) = ∑ c_j z_j` at `e_j`. -/
 theorem coeff_lin_single (c : ι → ℂ) (j : ι) : coeff (lin c) (Finsupp.single j 1) = c j := by
   classical
@@ -63,7 +64,6 @@ theorem coeff_lin_single (c : ι → ℂ) (j : ι) : coeff (lin c) (Finsupp.sing
     exact ite_eq_right fun h ↦ hi (Finsupp.single_left_injective one_ne_zero h)
   · simp
 
-
 /-- `φ(z) = ∑ c_j z_j` is trivial only if all the coefficients are zero. -/
 theorem lin_ae_eq_zero_iff {c : ι → ℂ} : lin c =ᵐ[haarT ι] 0 ↔ c = 0 := by
   refine ⟨fun h ↦ funext fun j ↦ ?_, fun h ↦ ?_⟩
@@ -72,11 +72,9 @@ theorem lin_ae_eq_zero_iff {c : ι → ℂ} : lin c =ᵐ[haarT ι] 0 ↔ c = 0 :
   · refine Filter.Eventually.of_forall fun z ↦ ?_
     simp [h, lin, linForm]
 
-
 /-- `φ(z) = ∑ c_j z_j` vanishes only on a null set, if `c ≠ 0`. -/
-theorem ae_lin_ne_zero {c : ι → ℂ} (hc : c ≠ 0) : ∀ᵐ z ∂haarT ι, lin c z ≠ 0 := by
-  exact (memHardy_lin c 1).ae_ne_zero fun h ↦ hc (lin_ae_eq_zero_iff.1 h)
-
+theorem ae_lin_ne_zero {c : ι → ℂ} (hc : c ≠ 0) : ∀ᵐ z ∂haarT ι, lin c z ≠ 0 :=
+  (memHardy_lin c 1).ae_ne_zero fun h ↦ hc (lin_ae_eq_zero_iff.1 h)
 
 /-- `|φ|^{p-2} φ` is bounded for `p ≥ 1`, `φ(z) = ∑ c_j z_j`. -/
 theorem norm_dualFun_lin_le (hp : 1 ≤ p) (c : ι → ℂ) (z : ι → Circle) :
@@ -91,7 +89,6 @@ theorem norm_dualFun_lin_le (hp : 1 ≤ p) (c : ι → ℂ) (z : ι → Circle) 
           rw [← Real.rpow_add_one h]; ring_nf
       _ ≤ (∑ j, ‖c j‖) ^ (p - 1) :=
           Real.rpow_le_rpow (norm_nonneg _) hC (by linarith)
-
 
 /-- The Riesz projection of a `1`-homogeneous integrable function is a `1`-homogeneous
 polynomial. -/
@@ -140,7 +137,6 @@ theorem isRieszProj_of_homogeneous {ψ : (ι → Circle) → ℂ} (hψ : Integra
     · rw [Finsupp.single_eq_same]; omega
     · rw [Finsupp.single_eq_of_ne hij, h0 i (Finset.mem_erase.2 ⟨hij, Finset.mem_univ _⟩)]
 
-
 /-- `|φ|^{p-2} φ` is measurable for `φ(z) = ∑ c_j z_j`. -/
 theorem measurable_dualFun_lin (p : ℝ) (c : ι → ℂ) :
     Measurable (dualFun p (lin c)) := by
@@ -161,10 +157,10 @@ theorem isRieszProj_lin (hp : 1 ≤ p) (c : ι → ℂ) :
   simp only [dualFun, h, norm_mul, Circle.norm_coe, one_mul]
   ring
 
-
 /-! ### The formula (3.7) -/
 
-private lemma linFormula_continuous_linAt [DecidableEq ι] (c : ι → ℂ) (j : ι) :
+/-- `φ_j(z, r)` is continuous in `(r, z)`. -/
+private theorem continuous_linAt_prod [DecidableEq ι] (c : ι → ℂ) (j : ι) :
     Continuous fun x : ℝ × (ι → Circle) ↦ linAt c j x.1 x.2 := by
   have h : ∀ i, Continuous fun x : ℝ × (ι → Circle) ↦ (x.2 i : ℂ) := fun i ↦
     continuous_subtypeVal.comp ((continuous_apply i).comp continuous_snd)
@@ -175,7 +171,8 @@ private lemma linFormula_continuous_linAt [DecidableEq ι] (c : ι → ℂ) (j :
   · simp only [Function.update_of_ne hij]
     exact h i
 
-private lemma linFormula_norm_linAt_le [DecidableEq ι] (c : ι → ℂ) (j : ι) {r : ℝ}
+/-- `|φ_j(z, r)|² ∈ [0, (∑ |c_i|)²]` for `0 ≤ r ≤ 1`. -/
+private theorem sq_norm_linAt_mem_Icc [DecidableEq ι] (c : ι → ℂ) (j : ι) {r : ℝ}
     (hr : r ∈ Icc (0 : ℝ) 1) (z : ι → Circle) :
     ‖linAt c j r z‖ ^ 2 ∈ Icc 0 ((∑ i, ‖c i‖) ^ 2) := by
   refine ⟨sq_nonneg _, pow_le_pow_left₀ (norm_nonneg _) ?_ 2⟩
@@ -187,81 +184,90 @@ private lemma linFormula_norm_linAt_le [DecidableEq ι] (c : ι → ℂ) (j : ι
   · rw [Function.update_of_ne hij]
 
 /-- The right-hand side of (3.7) without the factor `c_j`, for the function `g = D f`. -/
-private def linFormulaRad [DecidableEq ι] (c : ι → ℂ) (j : ι) (g : ℝ → ℝ) : ℝ :=
+private def radialIntegral [DecidableEq ι] (c : ι → ℂ) (j : ι) (g : ℝ → ℝ) : ℝ :=
   ∫ r in (0 : ℝ)..1, (∫ z, g (‖linAt c j r z‖ ^ 2) ∂haarT ι) * (2 * r)
 
-private lemma linFormula_continuous_slice [DecidableEq ι] (c : ι → ℂ) (j : ι) {g : ℝ → ℝ}
+/-- `g(|φ_j(z, r)|²)` is continuous in `z`. -/
+private theorem continuous_comp_sq_norm_linAt [DecidableEq ι] (c : ι → ℂ) (j : ι) {g : ℝ → ℝ}
     (hg : Continuous g) (r : ℝ) : Continuous fun z ↦ g (‖linAt c j r z‖ ^ 2) :=
-  hg.comp (((linFormula_continuous_linAt c j).comp (Continuous.prodMk_right r)).norm.pow 2)
+  hg.comp (((continuous_linAt_prod c j).comp (Continuous.prodMk_right r)).norm.pow 2)
 
-private lemma linFormula_intervalIntegrable [DecidableEq ι] (c : ι → ℂ) (j : ι) {g : ℝ → ℝ}
+/-- The integrand of `radialIntegral` is integrable in `r`. -/
+private theorem intervalIntegrable_radialIntegral [DecidableEq ι] (c : ι → ℂ) (j : ι) {g : ℝ → ℝ}
     (hg : Continuous g) : IntervalIntegrable
       (fun r ↦ (∫ z, g (‖linAt c j r z‖ ^ 2) ∂haarT ι) * (2 * r)) volume 0 1 := by
   have hu : Continuous (Function.uncurry fun (r : ℝ) (z : ι → Circle) ↦
       g (‖linAt c j r z‖ ^ 2)) :=
-    hg.comp ((linFormula_continuous_linAt c j).norm.pow 2)
+    hg.comp ((continuous_linAt_prod c j).norm.pow 2)
   have h : Continuous fun r ↦ ∫ z in univ, g (‖linAt c j r z‖ ^ 2) ∂haarT ι :=
     continuous_parametric_integral_of_continuous hu isCompact_univ
   simp only [Measure.restrict_univ] at h
   exact (h.mul (continuous_const.mul continuous_id)).intervalIntegrable _ _
 
-private lemma linFormulaRad_add [DecidableEq ι] (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ}
+/-- `radialIntegral` is additive on continuous functions. -/
+private theorem radialIntegral_add [DecidableEq ι] (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ}
     (hg : Continuous g) (hh : Continuous h) :
-    linFormulaRad c j (fun x ↦ g x + h x) = linFormulaRad c j g + linFormulaRad c j h := by
-  unfold linFormulaRad
-  rw [← intervalIntegral.integral_add (linFormula_intervalIntegrable c j hg)
-    (linFormula_intervalIntegrable c j hh)]
+    radialIntegral c j (fun x ↦ g x + h x) = radialIntegral c j g + radialIntegral c j h := by
+  unfold radialIntegral
+  rw [← intervalIntegral.integral_add (intervalIntegrable_radialIntegral c j hg)
+    (intervalIntegrable_radialIntegral c j hh)]
   refine intervalIntegral.integral_congr fun r _ ↦ ?_
   simp only
-  rw [integral_add (integrable_of_continuous_haarT (linFormula_continuous_slice c j hg r))
-    (integrable_of_continuous_haarT (linFormula_continuous_slice c j hh r)), add_mul]
+  rw [integral_add (integrable_of_continuous_haarT (continuous_comp_sq_norm_linAt c j hg r))
+    (integrable_of_continuous_haarT (continuous_comp_sq_norm_linAt c j hh r)), add_mul]
 
-private lemma linFormulaRad_sub_le [DecidableEq ι] (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ}
+/-- If `|g - h| ≤ δ` on `[0, (∑ |c_i|)²]`, then the values of `radialIntegral` at `g` and `h` differ
+by at most `2 δ`. -/
+private theorem abs_radialIntegral_sub_le [DecidableEq ι] (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ}
     (hg : Continuous g) (hh : Continuous h) {δ : ℝ} (hδ : 0 ≤ δ)
     (hgh : ∀ x ∈ Icc 0 ((∑ i, ‖c i‖) ^ 2), |g x - h x| ≤ δ) :
-    |linFormulaRad c j g - linFormulaRad c j h| ≤ δ * 2 := by
-  unfold linFormulaRad
-  rw [← intervalIntegral.integral_sub (linFormula_intervalIntegrable c j hg)
-    (linFormula_intervalIntegrable c j hh), ← Real.norm_eq_abs]
+    |radialIntegral c j g - radialIntegral c j h| ≤ δ * 2 := by
+  unfold radialIntegral
+  rw [← intervalIntegral.integral_sub (intervalIntegrable_radialIntegral c j hg)
+    (intervalIntegrable_radialIntegral c j hh), ← Real.norm_eq_abs]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := δ * 2) fun r hr ↦ ?_).trans
     (by simp)
   rw [uIoc_of_le zero_le_one] at hr
   have hr' : r ∈ Icc (0 : ℝ) 1 := Ioc_subset_Icc_self hr
   rw [← sub_mul, ← integral_sub
-    (integrable_of_continuous_haarT (linFormula_continuous_slice c j hg r))
-    (integrable_of_continuous_haarT (linFormula_continuous_slice c j hh r)), norm_mul]
+    (integrable_of_continuous_haarT (continuous_comp_sq_norm_linAt c j hg r))
+    (integrable_of_continuous_haarT (continuous_comp_sq_norm_linAt c j hh r)), norm_mul]
   refine mul_le_mul ?_ ?_ (norm_nonneg _) hδ
   · refine (norm_integral_le_of_norm_le_const (C := δ) (Filter.Eventually.of_forall fun z ↦
       ?_)).trans (by simp)
-    exact hgh _ (linFormula_norm_linAt_le c j hr' z)
+    exact hgh _ (sq_norm_linAt_mem_Icc c j hr' z)
   · rw [Real.norm_of_nonneg (by linarith [hr.1])]
     linarith [hr.2]
 
 /-- The left-hand side of (3.7). -/
-private def linFormulaLhs (c : ι → ℂ) (j : ι) (g : ℝ → ℝ) : ℂ :=
+private def lhsCoeff (c : ι → ℂ) (j : ι) (g : ℝ → ℝ) : ℂ :=
   coeff (fun z ↦ (g (‖lin c z‖ ^ 2) : ℂ) * lin c z) (Finsupp.single j 1)
 
-private lemma linFormula_continuous_lhs (c : ι → ℂ) (j : ι) {g : ℝ → ℝ} (hg : Continuous g) :
+/-- The integrand of `lhsCoeff` is continuous. -/
+private theorem continuous_lhsCoeff_integrand (c : ι → ℂ) (j : ι) {g : ℝ → ℝ} (hg : Continuous g) :
     Continuous fun z : ι → Circle ↦
       (g (‖lin c z‖ ^ 2) : ℂ) * lin c z * conj (mono (Finsupp.single j 1) z) :=
   ((Complex.continuous_ofReal.comp (hg.comp ((continuous_lin c).norm.pow 2))).mul
     (continuous_lin c)).mul (Complex.continuous_conj.comp (continuous_mono _))
 
-private lemma linFormulaLhs_add (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ} (hg : Continuous g)
+/-- `lhsCoeff` is additive on continuous functions. -/
+private theorem lhsCoeff_add (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ} (hg : Continuous g)
     (hh : Continuous h) :
-    linFormulaLhs c j (fun x ↦ g x + h x) = linFormulaLhs c j g + linFormulaLhs c j h := by
-  unfold linFormulaLhs coeff
-  rw [← integral_add (integrable_of_continuous_haarT (linFormula_continuous_lhs c j hg))
-    (integrable_of_continuous_haarT (linFormula_continuous_lhs c j hh))]
+    lhsCoeff c j (fun x ↦ g x + h x) = lhsCoeff c j g + lhsCoeff c j h := by
+  unfold lhsCoeff coeff
+  rw [← integral_add (integrable_of_continuous_haarT (continuous_lhsCoeff_integrand c j hg))
+    (integrable_of_continuous_haarT (continuous_lhsCoeff_integrand c j hh))]
   simp only [Complex.ofReal_add, add_mul]
 
-private lemma linFormulaLhs_sub_le (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ} (hg : Continuous g)
+/-- If `|g - h| ≤ δ` on `[0, (∑ |c_i|)²]`, then the values of `lhsCoeff` at `g` and `h` differ by at
+most `δ ∑ |c_i|`. -/
+private theorem norm_lhsCoeff_sub_le (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ} (hg : Continuous g)
     (hh : Continuous h) {δ : ℝ} (hδ : 0 ≤ δ)
     (hgh : ∀ x ∈ Icc 0 ((∑ i, ‖c i‖) ^ 2), |g x - h x| ≤ δ) :
-    ‖linFormulaLhs c j g - linFormulaLhs c j h‖ ≤ δ * ∑ i, ‖c i‖ := by
-  unfold linFormulaLhs coeff
-  rw [← integral_sub (integrable_of_continuous_haarT (linFormula_continuous_lhs c j hg))
-    (integrable_of_continuous_haarT (linFormula_continuous_lhs c j hh))]
+    ‖lhsCoeff c j g - lhsCoeff c j h‖ ≤ δ * ∑ i, ‖c i‖ := by
+  unfold lhsCoeff coeff
+  rw [← integral_sub (integrable_of_continuous_haarT (continuous_lhsCoeff_integrand c j hg))
+    (integrable_of_continuous_haarT (continuous_lhsCoeff_integrand c j hh))]
   refine (norm_integral_le_of_norm_le_const (C := δ * ∑ i, ‖c i‖)
     (Filter.Eventually.of_forall fun z ↦ ?_)).trans (by simp)
   rw [← sub_mul, ← sub_mul, ← Complex.ofReal_sub, norm_mul, norm_mul, RCLike.norm_conj,
@@ -269,19 +275,20 @@ private lemma linFormulaLhs_sub_le (c : ι → ℂ) (j : ι) {g h : ℝ → ℝ}
   refine mul_le_mul (hgh _ ⟨sq_nonneg _, ?_⟩) (norm_lin_le c z) (norm_nonneg _) hδ
   exact pow_le_pow_left₀ (norm_nonneg _) (norm_lin_le c z) 2
 
-private lemma linFormula_monomial [DecidableEq ι] (c : ι → ℂ) (j : ι) (n : ℕ) (a : ℝ) :
-    linFormulaLhs c j (fun x ↦ a * x ^ n) =
-      c j * (linFormulaRad c j (fun x ↦ a * (n + 1) * x ^ n) : ℝ) := by
-  have hl : linFormulaLhs c j (fun x ↦ a * x ^ n) =
+/-- (3.7) for `f(x) = a x^n`, from (3.6). -/
+private theorem lhsCoeff_monomial [DecidableEq ι] (c : ι → ℂ) (j : ι) (n : ℕ) (a : ℝ) :
+    lhsCoeff c j (fun x ↦ a * x ^ n) =
+      c j * (radialIntegral c j (fun x ↦ a * (n + 1) * x ^ n) : ℝ) := by
+  have hl : lhsCoeff c j (fun x ↦ a * x ^ n) =
       a * coeff (fun z ↦ (‖lin c z‖ ^ (2 * n) : ℝ) * lin c z) (Finsupp.single j 1) := by
-    unfold linFormulaLhs coeff
+    unfold lhsCoeff coeff
     rw [← integral_const_mul]
     refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
     simp only [← pow_mul, Complex.ofReal_mul]
     ring
-  have hr : linFormulaRad c j (fun x ↦ a * (n + 1) * x ^ n) =
+  have hr : radialIntegral c j (fun x ↦ a * (n + 1) * x ^ n) =
       a * (n + 1) * radialMean (2 * n) c j := by
-    unfold linFormulaRad radialMean
+    unfold radialIntegral radialMean
     rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun r _ ↦ ?_
     have h2 : (2 * n : ℝ) = ((2 * n : ℕ) : ℝ) := by push_cast; ring
@@ -291,9 +298,10 @@ private lemma linFormula_monomial [DecidableEq ι] (c : ι → ℂ) (j : ι) (n 
   push_cast
   ring
 
-private lemma linFormula_polynomial [DecidableEq ι] (c : ι → ℂ) (j : ι) (Q : Polynomial ℝ) :
-    linFormulaLhs c j (fun x ↦ Q.eval x) =
-      c j * (linFormulaRad c j (fun x ↦ Q.eval x + x * Q.derivative.eval x) : ℝ) := by
+/-- (3.7) for polynomials. -/
+private theorem lhsCoeff_polynomial [DecidableEq ι] (c : ι → ℂ) (j : ι) (Q : Polynomial ℝ) :
+    lhsCoeff c j (fun x ↦ Q.eval x) =
+      c j * (radialIntegral c j (fun x ↦ Q.eval x + x * Q.derivative.eval x) : ℝ) := by
   have hD : ∀ Q : Polynomial ℝ, Continuous fun x ↦ Q.eval x + x * Q.derivative.eval x :=
     fun Q ↦ Q.continuous.add (continuous_id.mul Q.derivative.continuous)
   induction Q using Polynomial.induction_on' with
@@ -305,8 +313,8 @@ private lemma linFormula_polynomial [DecidableEq ι] (c : ι → ℂ) (j : ι) (
       funext x
       simp only [Polynomial.derivative_add, Polynomial.eval_add]
       ring
-    rw [h1, h2, linFormulaLhs_add c j P.continuous R.continuous,
-      linFormulaRad_add c j (hD P) (hD R), hP, hR]
+    rw [h1, h2, lhsCoeff_add c j P.continuous R.continuous,
+      radialIntegral_add c j (hD P) (hD R), hP, hR]
     push_cast
     ring
   | monomial n a =>
@@ -321,9 +329,10 @@ private lemma linFormula_polynomial [DecidableEq ι] (c : ι → ℂ) (j : ι) (
         ring
     rw [h2]
     simp only [Polynomial.eval_monomial]
-    exact linFormula_monomial c j n a
+    exact lhsCoeff_monomial c j n a
 
-private lemma linFormula_exists_antideriv (q : Polynomial ℝ) (a : ℝ) :
+/-- A polynomial has a primitive with a given value at `0`. -/
+private theorem exists_derivative_eq_eval_zero_eq (q : Polynomial ℝ) (a : ℝ) :
     ∃ Q : Polynomial ℝ, Q.derivative = q ∧ Q.eval 0 = a := by
   have h : ∃ Q : Polynomial ℝ, Q.derivative = q := by
     induction q using Polynomial.induction_on' with
@@ -341,20 +350,20 @@ private lemma linFormula_exists_antideriv (q : Polynomial ℝ) (a : ℝ) :
   · rw [Polynomial.eval_add, Polynomial.eval_C, add_sub_cancel]
 
 /-- (3.7) for functions that are continuous on `ℝ`, with the derivative on `[0, C]`. -/
-private lemma linFormula_C1 [DecidableEq ι] (c : ι → ℂ) (j : ι) {f f' : ℝ → ℝ}
+private theorem lhsCoeff_of_hasDerivWithinAt [DecidableEq ι] (c : ι → ℂ) (j : ι) {f f' : ℝ → ℝ}
     (hfc : Continuous f) (hf'c : Continuous f')
     (hf : ∀ x ∈ Icc 0 ((∑ i, ‖c i‖) ^ 2),
       HasDerivWithinAt f (f' x) (Icc 0 ((∑ i, ‖c i‖) ^ 2)) x) :
-    linFormulaLhs c j f = c j * (linFormulaRad c j (fun x ↦ f x + x * f' x) : ℝ) := by
+    lhsCoeff c j f = c j * (radialIntegral c j (fun x ↦ f x + x * f' x) : ℝ) := by
   set S := ∑ i, ‖c i‖ with hS
   have : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have h0 : (0 : ℝ) ∈ Icc 0 (S ^ 2) := left_mem_Icc.2 (sq_nonneg _)
   set K := S ^ 2 * S + ‖c j‖ * (2 * S ^ 2 * 2)
-  have key : ∀ ε > 0, ‖linFormulaLhs c j f -
-      c j * (linFormulaRad c j (fun x ↦ f x + x * f' x) : ℝ)‖ ≤ ε * K := by
+  have key : ∀ ε > 0, ‖lhsCoeff c j f -
+      c j * (radialIntegral c j (fun x ↦ f x + x * f' x) : ℝ)‖ ≤ ε * K := by
     intro ε hε
     obtain ⟨q, hq⟩ := exists_polynomial_near_of_continuousOn 0 (S ^ 2) f' hf'c.continuousOn ε hε
-    obtain ⟨Q, hQ, hQ0⟩ := linFormula_exists_antideriv q (f 0)
+    obtain ⟨Q, hQ, hQ0⟩ := exists_derivative_eq_eval_zero_eq q (f 0)
     have hfQ : ∀ x ∈ Icc 0 (S ^ 2), |f x - Q.eval x| ≤ ε * S ^ 2 := by
       intro x hx
       have := (convex_Icc (0 : ℝ) (S ^ 2)).norm_image_sub_le_of_norm_hasDerivWithin_le
@@ -372,14 +381,14 @@ private lemma linFormula_C1 [DecidableEq ι] (c : ι → ℂ) (j : ι) {f f' : �
       rw [hQ, show f x + x * f' x - (Q.eval x + x * q.eval x) =
         (f x - Q.eval x) + x * (f' x - q.eval x) by ring]
       exact (abs_add_le _ _).trans (by linarith [hfQ x hx])
-    have hL := linFormulaLhs_sub_le c j hfc Q.continuous (mul_nonneg hε.le (sq_nonneg _)) hfQ
-    have hR := linFormulaRad_sub_le c j (g := fun x ↦ f x + x * f' x)
+    have hL := norm_lhsCoeff_sub_le c j hfc Q.continuous (mul_nonneg hε.le (sq_nonneg _)) hfQ
+    have hR := abs_radialIntegral_sub_le c j (g := fun x ↦ f x + x * f' x)
       (h := fun x ↦ Q.eval x + x * Q.derivative.eval x) (hfc.add (continuous_id.mul hf'c))
       (Q.continuous.add (continuous_id.mul Q.derivative.continuous))
       (mul_nonneg (mul_nonneg zero_le_two hε.le) (sq_nonneg _)) hDQ
-    rw [linFormula_polynomial] at hL
+    rw [lhsCoeff_polynomial] at hL
     rw [abs_sub_comm] at hR
-    refine (norm_sub_le_norm_sub_add_norm_sub _ (c j * (linFormulaRad c j
+    refine (norm_sub_le_norm_sub_add_norm_sub _ (c j * (radialIntegral c j
       (fun x ↦ Q.eval x + x * Q.derivative.eval x) : ℝ)) _).trans ?_
     rw [← mul_sub, norm_mul (c j), ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
     refine (add_le_add hL (mul_le_mul_of_nonneg_left hR (norm_nonneg _))).trans_eq ?_
@@ -412,21 +421,20 @@ theorem eq_3_7 [DecidableEq ι] (c : ι → ℂ) {f f' : ℝ → ℝ}
   have hF'f : ∀ x ∈ Icc 0 C, F' x = f' x := fun x hx ↦ by simp only [hF', hproj x hx]
   have hFc : Continuous F := hfc.domRestrict.comp continuous_projIcc
   have hF'c : Continuous F' := hf'.domRestrict.comp continuous_projIcc
-  have h := linFormula_C1 c j hFc hF'c fun x hx ↦ by
+  have h := lhsCoeff_of_hasDerivWithinAt c j hFc hF'c fun x hx ↦ by
     rw [hF'f x hx]
     exact (hf x hx).congr hFf (hFf x hx)
   have hlin : ∀ z, ‖lin c z‖ ^ 2 ∈ Icc 0 C := fun z ↦
     ⟨sq_nonneg _, pow_le_pow_left₀ (norm_nonneg _) (norm_lin_le c z) 2⟩
-  have hl : linFormulaLhs c j F =
+  have hl : lhsCoeff c j F =
       coeff (fun z ↦ (f (‖lin c z‖ ^ 2) : ℂ) * lin c z) (Finsupp.single j 1) := by
-    unfold linFormulaLhs
+    unfold lhsCoeff
     simp only [hFf _ (hlin _)]
   rw [← hl, h]
   congr 2
   refine intervalIntegral.integral_congr fun r hr ↦ ?_
   rw [uIcc_of_le zero_le_one] at hr
-  simp only [hFf _ (linFormula_norm_linAt_le c j hr _), hF'f _ (linFormula_norm_linAt_le c j hr _)]
-
+  simp only [hFf _ (sq_norm_linAt_mem_Icc c j hr _), hF'f _ (sq_norm_linAt_mem_Icc c j hr _)]
 
 /-- If `c_j = 0`, the function `|φ|^{p-2} φ` does not depend on `z_j`, and its coefficient at `z_j`
 is `0`. -/
@@ -448,17 +456,18 @@ theorem rieszCoeff_eq_zero (p : ℝ) {c : ι → ℂ} {j : ι} (hj : c j = 0) : 
   simp only [hdual, hmono, map_neg, mul_neg, integral_neg] at h
   exact neg_eq_self.1 h
 
-
 /-! ### The approximation `f(x) = (δ + x)^s` -/
 
-private lemma linFormula_rpow_hasDeriv {δ x s : ℝ} (hδ : 0 < δ) (hx : 0 ≤ x) (I : Set ℝ) :
+/-- The derivative of `(δ + x)^s` for `x ≥ 0`, `δ > 0`. -/
+private theorem hasDerivWithinAt_const_add_rpow {δ x s : ℝ} (hδ : 0 < δ) (hx : 0 ≤ x) (I : Set ℝ) :
     HasDerivWithinAt (fun x ↦ (δ + x) ^ s) (s * (δ + x) ^ (s - 1)) I x := by
   have h := ((hasDerivAt_id x).const_add δ).rpow_const (p := s)
     (Or.inl (add_pos_of_pos_of_nonneg hδ hx).ne')
   simp only [id, one_mul] at h
   exact h.hasDerivWithinAt
 
-private lemma linFormula_left_bound {δ s S t : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hs : -(1 / 2) ≤ s)
+/-- `(δ + t²)^s t ≤ max((1 + S²)^s S, S^{2s+1})` for `0 < δ ≤ 1`, `s ≥ -1/2`, `0 ≤ t ≤ S`. -/
+private theorem rpow_add_sq_mul_le {δ s S t : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hs : -(1 / 2) ≤ s)
     (ht : 0 ≤ t) (htS : t ≤ S) :
     (δ + t ^ 2) ^ s * t ≤ max ((1 + S ^ 2) ^ s * S) (S ^ (2 * s + 1)) := by
   have hS : 0 ≤ S := ht.trans htS
@@ -475,7 +484,9 @@ private lemma linFormula_left_bound {δ s S t : ℝ} (hδ : 0 < δ) (hδ1 : δ �
     rw [← Real.rpow_natCast_mul ht, ← Real.rpow_add_one ht0.ne', Nat.cast_ofNat]
     exact Real.rpow_le_rpow ht htS (by linarith)
 
-private lemma linFormula_right_bound {δ s C x : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
+/-- For `f(x) = (δ + x)^s`, `0 < δ ≤ 1`, `s ≥ -1/2` and `0 < x ≤ C`: `|D f(x)| ≤ (1 + s)(1 + C)^s`
+if `s ≥ 0`, and `|D f(x)| ≤ x^s` if `s < 0`. -/
+private theorem abs_rpow_add_deriv_le {δ s C x : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
     (hs : -(1 / 2) ≤ s) (hx : 0 < x) (hxC : x ≤ C) :
     |(δ + x) ^ s + x * (s * (δ + x) ^ (s - 1))| ≤
       if 0 ≤ s then (1 + s) * (1 + C) ^ s else x ^ s := by
@@ -496,7 +507,8 @@ private lemma linFormula_right_bound {δ s C x : ℝ} (hδ : 0 < δ) (hδ1 : δ 
     refine (mul_le_of_le_one_right hA ?_).trans h2
     nlinarith
 
-private lemma linFormula_tendsto_right {x s : ℝ} (hx : 0 < x) :
+/-- `D f(x) → (1 + s) x^s` as `δ → 0`, for `f(x) = (δ + x)^s` and `x > 0`. -/
+private theorem tendsto_rpow_add_deriv {x s : ℝ} (hx : 0 < x) :
     Tendsto (fun δ : ℝ ↦ (δ + x) ^ s + x * (s * (δ + x) ^ (s - 1))) (𝓝 0)
       (𝓝 ((1 + s) * x ^ s)) := by
   have h : ∀ e : ℝ, Tendsto (fun δ : ℝ ↦ (δ + x) ^ e) (𝓝 0) (𝓝 (x ^ e)) := fun e ↦ by
@@ -509,13 +521,15 @@ private lemma linFormula_tendsto_right {x s : ℝ} (hx : 0 < x) :
     rw [Real.rpow_sub_one hx.ne']; field_simp
   rwa [h3] at h2
 
-private lemma linFormula_tendsto_lhs (hp : 1 ≤ p) (c : ι → ℂ) (hc : c ≠ 0) (j : ι)
+/-- The left-hand side of (3.7) for `f(x) = (δ + x)^{p/2-1}` tends to the coefficient
+of `P(|φ|^{p-2} φ)` as `δ → 0`. -/
+private theorem tendsto_lhsCoeff_rpow (hp : 1 ≤ p) (c : ι → ℂ) (hc : c ≠ 0) (j : ι)
     {δ : ℕ → ℝ} (hδ : ∀ n, 0 < δ n) (hδ1 : ∀ n, δ n ≤ 1) (hlim : Tendsto δ atTop (𝓝 0)) :
-    Tendsto (fun n ↦ linFormulaLhs c j fun x ↦ (δ n + x) ^ (p / 2 - 1)) atTop
+    Tendsto (fun n ↦ lhsCoeff c j fun x ↦ (δ n + x) ^ (p / 2 - 1)) atTop
       (𝓝 (rieszCoeff p c j)) := by
   set s := p / 2 - 1 with hs
   set S := ∑ i, ‖c i‖
-  unfold linFormulaLhs rieszCoeff coeff
+  unfold lhsCoeff rieszCoeff coeff
   refine tendsto_integral_of_dominated_convergence
     (fun _ ↦ max ((1 + S ^ 2) ^ s * S) (S ^ (2 * s + 1))) (fun n ↦ ?_) (integrable_const _)
     (fun n ↦ Filter.Eventually.of_forall fun z ↦ ?_) ?_
@@ -526,7 +540,7 @@ private lemma linFormula_tendsto_lhs (hp : 1 ≤ p) (c : ι → ℂ) (hc : c ≠
       (Complex.continuous_conj.comp (continuous_mono _))).aestronglyMeasurable
   · rw [norm_mul, norm_mul, RCLike.norm_conj, norm_mono, mul_one, Complex.norm_real,
       Real.norm_of_nonneg (Real.rpow_nonneg (add_nonneg (hδ n).le (sq_nonneg _)) _)]
-    exact linFormula_left_bound (hδ n) (hδ1 n) (by rw [hs]; linarith) (norm_nonneg _)
+    exact rpow_add_sq_mul_le (hδ n) (hδ1 n) (by rw [hs]; linarith) (norm_nonneg _)
       (norm_lin_le c z)
   · filter_upwards [ae_lin_ne_zero hc] with z hz
     have : 0 < ‖lin c z‖ := norm_pos_iff.2 hz
@@ -540,10 +554,11 @@ private lemma linFormula_tendsto_lhs (hp : 1 ≤ p) (c : ι → ℂ) (hc : c ≠
       rwa [zero_add, hsq] at this
     exact (((Complex.continuous_ofReal.tendsto _).comp h).mul_const _).mul_const _
 
-private lemma linFormula_ae_linAt_ne_zero [DecidableEq ι] {c : ι → ℂ} {j : ι} (hj : c j ≠ 0) :
+/-- `φ_j(z, r) ≠ 0` for almost every `(r, z)`, if `c_j ≠ 0`. -/
+private theorem ae_prod_linAt_ne_zero [DecidableEq ι] {c : ι → ℂ} {j : ι} (hj : c j ≠ 0) :
     ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)).prod (haarT ι), linAt c j x.1 x.2 ≠ 0 := by
   have hm : MeasurableSet {x : ℝ × (ι → Circle) | linAt c j x.1 x.2 ≠ 0} :=
-    (measurableSet_eq_fun (linFormula_continuous_linAt c j).measurable
+    (measurableSet_eq_fun (continuous_linAt_prod c j).measurable
       measurable_const).compl
   rw [Measure.ae_prod_iff_ae_ae hm]
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
@@ -554,84 +569,113 @@ private lemma linFormula_ae_linAt_ne_zero [DecidableEq ι] {c : ι → ℂ} {j :
   filter_upwards [ae_lin_ne_zero h] with z hz
   rwa [linAt_eq_lin]
 
-private lemma linFormula_rad_eq_prod [DecidableEq ι] (c : ι → ℂ) (j : ι) {g : ℝ → ℝ}
+/-- `radialIntegral` as an integral on `(0, 1] × 𝕋^d`. -/
+private theorem radialIntegral_eq_integral_prod [DecidableEq ι] (c : ι → ℂ) (j : ι) {g : ℝ → ℝ}
     (hg : Integrable (fun x : ℝ × (ι → Circle) ↦ g (‖linAt c j x.1 x.2‖ ^ 2) * (2 * x.1))
       ((volume.restrict (Ioc 0 1)).prod (haarT ι))) :
-    linFormulaRad c j g = ∫ x, g (‖linAt c j x.1 x.2‖ ^ 2) * (2 * x.1)
+    radialIntegral c j g = ∫ x, g (‖linAt c j x.1 x.2‖ ^ 2) * (2 * x.1)
       ∂(volume.restrict (Ioc 0 1)).prod (haarT ι) := by
-  rw [linFormulaRad, intervalIntegral.integral_of_le zero_le_one, integral_prod _ hg]
+  rw [radialIntegral, intervalIntegral.integral_of_le zero_le_one, integral_prod _ hg]
   simp only [integral_mul_const]
 
-private lemma linFormula_tendsto_rhs [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ} {j : ι}
+/-- The integrand in (3.7) of `D f` for `f(x) = (δ + x)^s`, as a function of `(r, z)`. -/
+private def radialIntegrand [DecidableEq ι] (c : ι → ℂ) (j : ι) (s δ : ℝ)
+    (x : ℝ × (ι → Circle)) : ℝ :=
+  ((δ + ‖linAt c j x.1 x.2‖ ^ 2) ^ s + ‖linAt c j x.1 x.2‖ ^ 2 *
+    (s * (δ + ‖linAt c j x.1 x.2‖ ^ 2) ^ (s - 1))) * (2 * x.1)
+
+/-- `radialIntegrand` is continuous for `δ > 0`. -/
+private theorem continuous_radialIntegrand [DecidableEq ι] (c : ι → ℂ) (j : ι) (s : ℝ) {δ : ℝ}
+    (hδ : 0 < δ) : Continuous (radialIntegrand c j s δ) := by
+  have hx := (continuous_linAt_prod c j).norm.pow 2
+  have hr : ∀ e : ℝ, Continuous fun x : ℝ × (ι → Circle) ↦
+      (δ + ‖linAt c j x.1 x.2‖ ^ 2) ^ e := fun e ↦
+    (continuous_const.add hx).rpow_const fun x ↦
+      Or.inl (add_pos_of_pos_of_nonneg hδ (sq_nonneg _)).ne'
+  exact ((hr s).add (hx.mul (continuous_const.mul (hr (s - 1))))).mul
+    (continuous_const.mul continuous_fst)
+
+/-- The integral of Theorem 1.2 as an integral on `(0, 1] × 𝕋^d`. -/
+private theorem radialMean_eq_integral_prod [DecidableEq ι] {q : ℝ} (hq : -2 < q) {c : ι → ℂ}
+    {j : ι} (hj : c j ≠ 0) :
+    radialMean q c j = ∫ x, ‖linAt c j x.1 x.2‖ ^ q * (2 * x.1)
+      ∂(volume.restrict (Ioc 0 1)).prod (haarT ι) := by
+  rw [radialMean, intervalIntegral.integral_of_le zero_le_one,
+    integral_prod _ (integrable_norm_linAt_rpow hq hj)]
+  simp only [integral_mul_const]
+
+/-- The integrable function that dominates `radialIntegrand` for `s = p/2 - 1` and
+`0 < δ ≤ 1`. -/
+private def radialBound [DecidableEq ι] (c : ι → ℂ) (j : ι) (p : ℝ)
+    (x : ℝ × (ι → Circle)) : ℝ :=
+  if 0 ≤ p / 2 - 1 then (1 + (p / 2 - 1)) * (1 + (∑ i, ‖c i‖) ^ 2) ^ (p / 2 - 1) * 2
+  else ‖linAt c j x.1 x.2‖ ^ (p - 2) * (2 * x.1)
+
+/-- `radialBound` is integrable. -/
+private theorem integrable_radialBound [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ} {j : ι}
+    (hj : c j ≠ 0) :
+    Integrable (radialBound c j p) ((volume.restrict (Ioc 0 1)).prod (haarT ι)) := by
+  unfold radialBound
+  by_cases h : 0 ≤ p / 2 - 1
+  · simp only [h, ite_true]
+    exact integrable_const _
+  · simp only [h, ite_false]
+    exact integrable_norm_linAt_rpow (by linarith) hj
+
+/-- The domination of `radialIntegrand` by `radialBound`. -/
+private theorem norm_radialIntegrand_le [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ} {j : ι}
+    (hj : c j ≠ 0) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)).prod (haarT ι),
+      ‖radialIntegrand c j (p / 2 - 1) δ x‖ ≤ radialBound c j p x := by
+  have hs2 : -(1 / 2) ≤ p / 2 - 1 := by linarith
+  have hr : ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)).prod (haarT ι), x.1 ∈ Ioc (0 : ℝ) 1 :=
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)
+  filter_upwards [ae_prod_linAt_ne_zero hj, hr] with x hx hr
+  have h0 : 0 < ‖linAt c j x.1 x.2‖ ^ 2 := pow_pos (norm_pos_iff.2 hx) 2
+  have hC := (sq_norm_linAt_mem_Icc c j (Ioc_subset_Icc_self hr) x.2).2
+  have h := abs_rpow_add_deriv_le hδ hδ1 hs2 h0 hC
+  have h2r : 0 ≤ 2 * x.1 := by linarith [hr.1]
+  rw [radialIntegrand, norm_mul, Real.norm_of_nonneg h2r, Real.norm_eq_abs]
+  refine (mul_le_mul_of_nonneg_right h h2r).trans ?_
+  unfold radialBound
+  split_ifs with hs0
+  · have : 0 ≤ (1 + (p / 2 - 1)) * (1 + (∑ i, ‖c i‖) ^ 2) ^ (p / 2 - 1) :=
+      mul_nonneg (by linarith) (Real.rpow_nonneg (by positivity) _)
+    exact mul_le_mul_of_nonneg_left (by linarith [hr.2]) this
+  · rw [← Real.rpow_natCast_mul (norm_nonneg _), show ((2 : ℕ) : ℝ) * (p / 2 - 1) = p - 2 by
+      push_cast; ring]
+
+/-- The right-hand side of (3.7) for `f(x) = (δ + x)^{p/2-1}` tends to `(p/2) I_j` as `δ → 0`. -/
+private theorem tendsto_radialIntegral_rpow [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ} {j : ι}
     (hj : c j ≠ 0) {δ : ℕ → ℝ} (hδ : ∀ n, 0 < δ n) (hδ1 : ∀ n, δ n ≤ 1)
     (hlim : Tendsto δ atTop (𝓝 0)) :
-    Tendsto (fun n ↦ linFormulaRad c j fun x ↦ (δ n + x) ^ (p / 2 - 1) +
+    Tendsto (fun n ↦ radialIntegral c j fun x ↦ (δ n + x) ^ (p / 2 - 1) +
         x * ((p / 2 - 1) * (δ n + x) ^ (p / 2 - 1 - 1))) atTop
       (𝓝 (p / 2 * radialMean (p - 2) c j)) := by
-  set s := p / 2 - 1 with hs
-  have hs2 : -(1 / 2) ≤ s := by rw [hs]; linarith
-  set C := (∑ i, ‖c i‖) ^ 2
-  set μ := (volume.restrict (Ioc (0 : ℝ) 1)).prod (haarT ι) with hμ
-  have hq : -2 < p - 2 := by linarith
-  have hint := integrable_norm_linAt_rpow hq hj
-  have hrad : radialMean (p - 2) c j =
-      ∫ x, ‖linAt c j x.1 x.2‖ ^ (p - 2) * (2 * x.1) ∂μ := by
-    rw [radialMean, intervalIntegral.integral_of_le zero_le_one, hμ, integral_prod _ hint]
-    simp only [integral_mul_const]
-  have hcont : ∀ n, Continuous fun x : ℝ × (ι → Circle) ↦
-      ((δ n + ‖linAt c j x.1 x.2‖ ^ 2) ^ s + ‖linAt c j x.1 x.2‖ ^ 2 *
-        (s * (δ n + ‖linAt c j x.1 x.2‖ ^ 2) ^ (s - 1))) * (2 * x.1) := fun n ↦ by
-    have hx := (linFormula_continuous_linAt c j).norm.pow 2
-    have hr : ∀ e : ℝ, Continuous fun x : ℝ × (ι → Circle) ↦
-        (δ n + ‖linAt c j x.1 x.2‖ ^ 2) ^ e := fun e ↦
-      (continuous_const.add hx).rpow_const fun x ↦
-        Or.inl (add_pos_of_pos_of_nonneg (hδ n) (sq_nonneg _)).ne'
-    exact ((hr s).add (hx.mul (continuous_const.mul (hr (s - 1))))).mul
-      (continuous_const.mul continuous_fst)
-  set bound : ℝ × (ι → Circle) → ℝ := fun x ↦
-    if 0 ≤ s then (1 + s) * (1 + C) ^ s * 2 else ‖linAt c j x.1 x.2‖ ^ (p - 2) * (2 * x.1)
-  have hbound : Integrable bound μ := by
-    by_cases h : 0 ≤ s
-    · simp only [bound, h, ite_true]; exact integrable_const _
-    · simp only [bound, h, ite_false]; exact hint
-  have hae : ∀ᵐ x ∂μ, linAt c j x.1 x.2 ≠ 0 ∧ x.1 ∈ Ioc (0 : ℝ) 1 := by
-    refine (linFormula_ae_linAt_ne_zero hj).and ?_
-    exact Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)
-  have hb : ∀ n, ∀ᵐ x ∂μ, ‖((δ n + ‖linAt c j x.1 x.2‖ ^ 2) ^ s + ‖linAt c j x.1 x.2‖ ^ 2 *
-        (s * (δ n + ‖linAt c j x.1 x.2‖ ^ 2) ^ (s - 1))) * (2 * x.1)‖ ≤ bound x := fun n ↦ by
-    filter_upwards [hae] with x ⟨hx, hr⟩
-    have h0 : 0 < ‖linAt c j x.1 x.2‖ ^ 2 := pow_pos (norm_pos_iff.2 hx) 2
-    have hC := (linFormula_norm_linAt_le c j (Ioc_subset_Icc_self hr) x.2).2
-    have h := linFormula_right_bound (hδ n) (hδ1 n) hs2 h0 hC
-    have h2r : 0 ≤ 2 * x.1 := by linarith [hr.1]
-    rw [norm_mul, Real.norm_of_nonneg h2r, Real.norm_eq_abs]
-    refine (mul_le_mul_of_nonneg_right h h2r).trans ?_
-    by_cases hs0 : 0 ≤ s
-    · simp only [bound, hs0, ite_true]
-      have : 0 ≤ (1 + s) * (1 + C) ^ s :=
-        mul_nonneg (by linarith) (Real.rpow_nonneg (by positivity) _)
-      exact mul_le_mul_of_nonneg_left (by linarith [hr.2]) this
-    · simp only [bound, hs0, ite_false]
-      rw [← Real.rpow_natCast_mul (norm_nonneg _), show ((2 : ℕ) : ℝ) * s = p - 2 by
-        rw [hs]; push_cast; ring]
-  have hprod : ∀ n, linFormulaRad c j (fun x ↦ (δ n + x) ^ s + x * (s * (δ n + x) ^ (s - 1))) =
-      ∫ x, ((δ n + ‖linAt c j x.1 x.2‖ ^ 2) ^ s + ‖linAt c j x.1 x.2‖ ^ 2 *
-        (s * (δ n + ‖linAt c j x.1 x.2‖ ^ 2) ^ (s - 1))) * (2 * x.1) ∂μ := fun n ↦
-    linFormula_rad_eq_prod c j (g := fun x ↦ (δ n + x) ^ s + x * (s * (δ n + x) ^ (s - 1)))
-      (hbound.mono' (hcont n).aestronglyMeasurable (hb n))
+  have hm : ∀ n, AEStronglyMeasurable (radialIntegrand c j (p / 2 - 1) (δ n))
+      ((volume.restrict (Ioc 0 1)).prod (haarT ι)) := fun n ↦
+    (continuous_radialIntegrand c j _ (hδ n)).aestronglyMeasurable
+  have hb n := norm_radialIntegrand_le hp hj (hδ n) (hδ1 n)
+  have hprod : ∀ n, radialIntegral c j (fun x ↦ (δ n + x) ^ (p / 2 - 1) +
+        x * ((p / 2 - 1) * (δ n + x) ^ (p / 2 - 1 - 1))) =
+      ∫ x, radialIntegrand c j (p / 2 - 1) (δ n) x
+        ∂(volume.restrict (Ioc 0 1)).prod (haarT ι) := fun n ↦
+    radialIntegral_eq_integral_prod c j
+      (g := fun x ↦ (δ n + x) ^ (p / 2 - 1) +
+        x * ((p / 2 - 1) * (δ n + x) ^ (p / 2 - 1 - 1)))
+      ((integrable_radialBound hp hj).mono' (hm n) (hb n))
   simp only [hprod]
-  rw [hrad, ← integral_const_mul]
-  refine tendsto_integral_of_dominated_convergence bound
-    (fun n ↦ (hcont n).aestronglyMeasurable) hbound hb ?_
-  filter_upwards [hae] with x ⟨hx, _⟩
+  rw [radialMean_eq_integral_prod (by linarith) hj, ← integral_const_mul]
+  refine tendsto_integral_of_dominated_convergence _ hm (integrable_radialBound hp hj) hb ?_
+  filter_upwards [ae_prod_linAt_ne_zero hj] with x hx
   have h0 : 0 < ‖linAt c j x.1 x.2‖ ^ 2 := pow_pos (norm_pos_iff.2 hx) 2
-  have h := (linFormula_tendsto_right (s := s) h0).comp hlim
-  have he : (1 + s) * (‖linAt c j x.1 x.2‖ ^ 2) ^ s =
+  have h := (tendsto_rpow_add_deriv (s := p / 2 - 1) h0).comp hlim
+  have he : (1 + (p / 2 - 1)) * (‖linAt c j x.1 x.2‖ ^ 2) ^ (p / 2 - 1) =
       p / 2 * ‖linAt c j x.1 x.2‖ ^ (p - 2) := by
     rw [← Real.rpow_natCast_mul (norm_nonneg _)]
     congr 1
-    · rw [hs]; ring
-    · congr 1; rw [hs]; push_cast; ring
+    · ring
+    · congr 1; push_cast; ring
   rw [he] at h
   rw [← mul_assoc]
   exact h.mul_const _
@@ -648,18 +692,18 @@ theorem rieszCoeff_eq [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) (j : ι) 
     refine (div_le_one (Nat.cast_add_one_pos n)).2 ?_
     exact le_add_of_nonneg_left (Nat.cast_nonneg n)
   have hlim : Tendsto δ atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-  have h : ∀ n, linFormulaLhs c j (fun x ↦ (δ n + x) ^ (p / 2 - 1)) =
-      c j * (linFormulaRad c j (fun x ↦ (δ n + x) ^ (p / 2 - 1) +
+  have h : ∀ n, lhsCoeff c j (fun x ↦ (δ n + x) ^ (p / 2 - 1)) =
+      c j * (radialIntegral c j (fun x ↦ (δ n + x) ^ (p / 2 - 1) +
         x * ((p / 2 - 1) * (δ n + x) ^ (p / 2 - 1 - 1))) : ℝ) := fun n ↦ by
     refine eq_3_7 c (f := fun x ↦ (δ n + x) ^ (p / 2 - 1))
       (f' := fun x ↦ (p / 2 - 1) * (δ n + x) ^ (p / 2 - 1 - 1))
-      (fun x hx ↦ linFormula_rpow_hasDeriv (hδ n) hx.1 _) ?_ j
+      (fun x hx ↦ hasDerivWithinAt_const_add_rpow (hδ n) hx.1 _) ?_ j
     refine continuousOn_const.mul ((continuousOn_const.add continuousOn_id).rpow_const
       fun x hx ↦ Or.inl ?_)
     exact (add_pos_of_pos_of_nonneg (hδ n) hx.1).ne'
-  have h1 := linFormula_tendsto_lhs hp c hc j hδ hδ1 hlim
+  have h1 := tendsto_lhsCoeff_rpow hp c hc j hδ hδ1 hlim
   have h2 := ((Complex.continuous_ofReal.tendsto _).comp
-    (linFormula_tendsto_rhs hp hj hδ hδ1 hlim)).const_mul (c j)
+    (tendsto_radialIntegral_rpow hp hj hδ hδ1 hlim)).const_mul (c j)
   rw [funext h] at h1
   rw [tendsto_nhds_unique h1 h2]
   push_cast
@@ -672,7 +716,6 @@ theorem rieszCoeff_of_eq_ofReal [DecidableEq ι] (hp : 1 ≤ p) {c : ι → ℂ}
   rw [rieszCoeff_eq hp, ht]
   push_cast
   ring
-
 
 /-- **Theorem 1.2.** For `1 ≤ p < ∞` and `φ(z) = ∑ c_j z_j`,
 `P(|φ|^{p-2} φ)(z) = (p/2) ∑_j c_j z_j ∫₀¹ ∫ |φ_j(ζ, r)|^{p-2} dm_d(ζ) 2r dr`. The integrals with
@@ -687,7 +730,6 @@ theorem theorem_1_2 [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) :
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   rw [h]
   exact isRieszProj_lin hp c
-
 
 /-- The coefficients of `P(|φ|^{p-2} φ)` depend continuously on those of `φ ≠ 0`. -/
 theorem continuousAt_rieszCoeff (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) (j : ι) :
@@ -713,6 +755,5 @@ theorem continuousAt_rieszCoeff (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) (
     exact (Complex.continuous_ofReal.continuousAt.comp
       ((hcont z).norm.continuousAt.rpow_const (Or.inl (norm_ne_zero_iff.2 hz)))).mul
       (hcont z).continuousAt
-
 
 end HilbertPoints
