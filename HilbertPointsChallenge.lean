@@ -570,6 +570,12 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι]
 
+section
+
+variable [Countable ι]
+
+end
+
 /-- (3.10): `φ(z) = ∑ c_j z_j` is a Hilbert point in `H^p(𝕋^d)`, `1 ≤ p < ∞`, if and only if the
 integrals of Theorem 1.2 with `c_j ≠ 0` are equal. -/
 theorem isHilbertPoint_lin_iff [DecidableEq ι] {p : ℝ} (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
@@ -862,7 +868,7 @@ run_cmd do
 
 section
 
-open Complex Set Filter Topology
+open Complex Set Filter Topology MeasureTheory
 
 public noncomputable section
 
@@ -1021,17 +1027,17 @@ structure IsSupportingHyperplane [Fact (1 ≤ p)] (φ : (ι → Circle) → ℂ)
   norm_le : ∀ f ∈ T, eLpNorm φ p (haarT ι) ≤
     eLpNorm (φ + ⇑(f : Lp ℂ p (haarT ι))) p (haarT ι)
 
-/-- The supporting hyperplane `T_p` is well defined for `1 ≤ p < ∞` (the paper has `1 < p < ∞`). -/
-theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞)
-    (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
-    ∃! T : Submodule ℂ (hardySubmodule ι p), IsSupportingHyperplane φ T := by
-  sorry
-
 /-- The class in `L^p` of a function of `H^p`. -/
 @[expose] def MemHardy.toHardy [Fact (1 ≤ p)] {f : (ι → Circle) → ℂ} (hf : MemHardy p f) :
     hardySubmodule ι p :=
   ⟨hf.memLp.toLp f, fun α hα ↦ by
     rw [coeff_congr hf.memLp.coeFn_toLp]; exact hf.coeff_eq_zero α hα⟩
+
+/-- The supporting hyperplane `T_p` is well defined for `1 ≤ p < ∞` (the paper has `1 < p < ∞`). -/
+theorem existsUnique_isSupportingHyperplane [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+    (hφ : MemHardy p φ) (h0 : ¬ φ =ᵐ[haarT ι] 0) :
+    ∃! T : Submodule ℂ (hardySubmodule ι p), IsSupportingHyperplane φ T := by
+  sorry
 
 /-- **Corollary 2.4.** Let `1 ≤ p < ∞` (the paper has `1 < p < ∞`) and let
 `φ ∈ H²(𝕋^d) ∩ H^p(𝕋^d)` be nontrivial, with supporting hyperplanes `T_p` and `T_2`. Then
@@ -1099,8 +1105,9 @@ theorem eq_1_6 (hp : 2 ≤ p) (c : ι → ℂ) :
       khinchin p c ≤ max 1 (Real.Gamma (1 + p / 2) ^ p⁻¹) * norm2 c := by
   sorry
 
-/-- The upper estimate in (1.6) for `1 ≤ p ≤ 2`, a consequence of Hölder's inequality. -/
-theorem khinchin_le_norm2 (hp : 1 ≤ p) (hp2 : p ≤ 2) (c : ι → ℂ) : khinchin p c ≤ norm2 c := by
+/-- The upper estimate in (1.6) for `p ≤ 2` (`1 ≤ p ≤ 2` in the paper), a consequence of Hölder's
+inequality. -/
+theorem khinchin_le_norm2 (hp2 : p ≤ 2) (c : ι → ℂ) : khinchin p c ≤ norm2 c := by
   sorry
 
 end HilbertPoints
