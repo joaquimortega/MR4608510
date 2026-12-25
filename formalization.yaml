@@ -493,7 +493,7 @@ automation:
         git worktree with a memory-capped build wrapper; a script compared at every merge the public statements
         with the reviewed ones.
       cost:
-        wall_time: "about 3 hours of work"
+        wall_time: "3 to 4 hours, over two days"
         spend_usd: "subscription-based usage"
         hardware: "API-only; Lean builds on one Linux workstation"
       prompting_notes: >-
