@@ -12,3 +12,4 @@ work/
 .claude/
 STATE.md
 .work/
+__pycache__/
