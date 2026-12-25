@@ -10,7 +10,7 @@ A nontrivial function `φ` of the Hardy space `H^p(𝕋^d)` is a *Hilbert point*
 
 ## Conjecture 3.1 of the paper is false
 
-The paper conjectures that the description of the Hilbert points `∑ c_j z_j` for `p > 2` holds also for `1 ≤ p < 2`. **It does not hold for `d = 3`:** for every `p < 2` close to `2` there is `0 < b < 1` such that `z₁ + z₂ + b z₃` is a Hilbert point in `H^p(𝕋³)` (`eventually_exists_isHilbertPoint`, `not_conjecture31`, in `Counterexample.lean`; proof in [`blueprint/F_counterexample.md`](blueprint/F_counterexample.md)). This was found during the formalization and it is not in the paper. Adding zero coefficients gives the same for every `d ≥ 3`. For `p` not close to `2`, for instance `p = 1`, there is numerical evidence and no proof. No theorem of the paper is affected.
+The paper conjectures that the description of the Hilbert points `∑ c_j z_j` for `p > 2` holds also for `1 ≤ p < 2`. **It does not hold for `d = 3`:** for every `p < 2` close to `2` there is `0 < b < 1` such that `z₁ + z₂ + b z₃` is a Hilbert point in `H^p(𝕋³)` (`eventually_exists_isHilbertPoint`, `not_conjecture31`, in `Counterexample.lean`; proof in [`blueprint/F_counterexample.md`](blueprint/F_counterexample.md)). This was found during the formalization and it is not in the paper. Adding zero coefficients gives the same for every `d ≥ 3` (this remark is not formalized). For `p` not close to `2`, for instance `p = 1`, there is numerical evidence and no proof. No theorem of the paper is affected.
 
 ## What is proved
 
