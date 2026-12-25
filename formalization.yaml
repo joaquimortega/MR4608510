@@ -1,0 +1,537 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Hilbert points in Hardy spaces (Brevig, Ortega-Cerdà, Seip 2022)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of O. F. Brevig, J. Ortega-Cerdà, K. Seip, "Hilbert points in
+    Hardy spaces", Algebra i Analiz 34:3 (2022), 131-158; St. Petersburg Math. J. 34 (2023), 405-425
+    (MR4608510).
+
+    Proved here: all the numbered results of the paper. The description of Hilbert points in H^p of the torus by
+    duality (Theorem 2.2); for one variable they are the multiples of inner functions (Theorem 1.1); the Hilbert
+    points among the 1-homogeneous polynomials for p > 2 (Theorems 1.2-1.4); the dynamics of the nonlinear
+    projection (Theorem 4.2); Khinchin's inequality for Steinhaus variables with the best constant, p > 2
+    (Theorem 5.2); the examples of Section 6. There is no literature hypothesis.
+
+    Conjecture 3.1 of the paper is false for d = 3, for every p < 2 close to 2 (not_conjecture31). This is not in
+    the paper; it was found during the formalization. No theorem of the paper is affected.
+
+    Not proved here: the best lower constant in (1.6) for p < 2, which the paper quotes and does not use,
+    Question 4.1, which is open, the numerical evidence, and some remarks (blueprint/README.md).
+
+    Techniques. The torus is a product of circles, with its Haar measure. Duality by Shapiro's characterization
+    of orthogonality in L^p. The coefficients of P(|f|^{p-2} f) for even p by the multinomial theorem, and for
+    the other p by approximation with polynomials; the comparison of the integrals over the disc by
+    subharmonicity and, for p < 2, by the arcs of two circles. Khinchin's inequality by the critical points on
+    the sphere and the central limit theorem of Mathlib. Analytic continuation in p by a uniqueness theorem in
+    the half-plane, proved with Jensen's formula. The counterexample to Conjecture 3.1 by the asymptotics of the
+    integrals as b tends to 0 and as p tends to 2, and the intermediate value theorem.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections,
+    clarifications and simplifications; a corrected version of the paper is fixed/hilbert_points_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Hilbert points in Hardy spaces"
+    authors: ["Ole Fredrik Brevig", "Joaquim Ortega-Cerdà", "Kristian Seip"]
+    id: "doi:10.1090/spmj/1760"
+    type: "article"
+    location: "Sections 1-6"
+    relationship: "formalizes"
+    note: >-
+      The text used is that of Algebra i Analiz 34:3 (2022), 131-158, in English; the doi is that of the
+      St. Petersburg Math. J. It is authoritative except for the errors recorded in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency (commit b1f62893)."
+  - id: "https://github.com/joaquimortega/MR4386412"
+    relationship: "builds-on"
+    note: "HilbertPoints/Torus/ is copied from it (stated in the files)."
+  - id: "https://github.com/joaquimortega/MR4198688"
+    relationship: "builds-on"
+    note: "The integral of a power of the cosine is copied from it (stated in the file)."
+
+classification:
+  arxiv: ["math.FA", "math.CV"]
+  msc2020: ["30H10", "42B30", "60E15"]
+
+status:
+  scope: >-
+    Proved: all the numbered results of the paper, and that Conjecture 3.1 is false. About 12560 lines in
+    HilbertPoints/ (28 files). No sorry, axiom or native_decide; no linter warning with the Mathlib standard
+    set; 67 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "HilbertPoints.lemma_2_1"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_2_2_a"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.IsHilbertPoint.memHardy_two"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.dualNorm_eq_iSup_memHardy"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.IsHilbertPoint.isOrthogonal_iff"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.IsHilbertPoint.isOrthogonal_iff_pairing"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_2_2_b"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.dualNorm_eq_top"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.corollary_2_3"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.existsUnique_isSupportingHyperplane"
+      file: "HilbertPoints/Hyperplane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.corollary_2_4"
+      file: "HilbertPoints/Hyperplane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isHilbertPoint_two_iff"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isHilbertPoint_top_of_eventually"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.corollary_2_5"
+      file: "HilbertPoints/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_1_1"
+      file: "HilbertPoints/OneVariable.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_3_6"
+      file: "HilbertPoints/EvenPowers.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_3_7"
+      file: "HilbertPoints/LinearFormula.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isRieszProj_lin"
+      file: "HilbertPoints/LinearFormula.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_1_2"
+      file: "HilbertPoints/LinearFormula.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.lemma_3_1"
+      file: "HilbertPoints/Subharmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_3_8"
+      file: "HilbertPoints/DiscMeans.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.lemma_3_3"
+      file: "HilbertPoints/Subharmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isHilbertPoint_lin_iff"
+      file: "HilbertPoints/LinearHilbert.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_1_3"
+      file: "HilbertPoints/LinearHilbert.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.lemma_3_2"
+      file: "HilbertPoints/LinearHilbert.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_1_4"
+      file: "HilbertPoints/LinearHilbert.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.sameModulus_of_isHilbertPoint_two_variables"
+      file: "HilbertPoints/LinearHilbert.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isHilbertPoint_sum_pow"
+      file: "HilbertPoints/LinearHilbert.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.lemma_4_1"
+      file: "HilbertPoints/Circles.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.norm2_step"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.step_eq_self_iff"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.iterate_step_eq_zero"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.exists_iterate_step_eq"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.norm_iterate_step_eq"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.norm_iterate_step_lt"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.tendsto_iterate_step"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_4_2"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.norm_step_lt_two_variables"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.lt_norm_step_two_variables"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.iterate_step_two_variables_of_eq"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.tendsto_iterate_step_two_variables_left"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.tendsto_iterate_step_two_variables_right"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_zero_of_question41"
+      file: "HilbertPoints/Dynamics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.lemma_1_5"
+      file: "HilbertPoints/Critical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isCriticalOnSphere_of_isMaxOn"
+      file: "HilbertPoints/Critical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.lemma_5_1"
+      file: "HilbertPoints/Khinchin.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.tendsto_khinchin"
+      file: "HilbertPoints/Khinchin.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_5_2"
+      file: "HilbertPoints/Khinchin.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_5_2_isLeast"
+      file: "HilbertPoints/Khinchin.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_1_6"
+      file: "HilbertPoints/Khinchin.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.khinchin_le_norm2"
+      file: "HilbertPoints/Khinchin.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isRieszProj_fourMonomials"
+      file: "HilbertPoints/FourMonomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_6_1"
+      file: "HilbertPoints/FourMonomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_zero_of_natCast_eq_zero"
+      file: "HilbertPoints/HalfPlane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.exists_eLpNorm_top_cubic_sub_lt"
+      file: "HilbertPoints/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_6_2"
+      file: "HilbertPoints/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.isHilbertPoint_cubic_iff"
+      file: "HilbertPoints/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_6_3"
+      file: "HilbertPoints/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_6_4"
+      file: "HilbertPoints/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.theorem_6_2"
+      file: "HilbertPoints/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.coeff_dualFun_sum_eq_zero"
+      file: "HilbertPoints/Recursions.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.coeff_dualFun_sum_add_two"
+      file: "HilbertPoints/Recursions.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_6_6"
+      file: "HilbertPoints/Recursions.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.finite_setOf_isHilbertPoint_cubic"
+      file: "HilbertPoints/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eq_6_7"
+      file: "HilbertPoints/Recursions.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.eventually_exists_isHilbertPoint"
+      file: "HilbertPoints/Counterexample.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HilbertPoints.not_conjecture31"
+      file: "HilbertPoints/Counterexample.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator at a time: design, definitions, statements, proof documents, merging, the corrected paper.
+        Independent referee agents reviewed definitions, statements and proof documents before the
+        implementation, and the final statements and the corrected paper after it. Each agent worked in its own
+        git worktree with a memory-capped build wrapper; a script compared at every merge the public statements
+        with the reviewed ones.
+      cost:
+        wall_time: "about 5 hours of work"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers and quality pass: proofs of the reviewed scaffold from the proof documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    The torus is a product of circles, with its Haar measure of mass 1; in Section 2 the set of variables can be
+    countable. H^p is the space of functions of L^p with Fourier coefficients in the narrow cone. For p < 2,
+    "orthogonal" means in the closure of the analytic polynomials that are orthogonal, as in the paper. The
+    operator of Section 4 acts on the coefficients of the 1-homogeneous polynomials. The proofs follow the
+    paper, with these differences: the necessity in Theorem 2.2 (a) for p < 2 and the strict inequality in
+    Lemma 3.1 need an additional argument; Theorem 1.1 for p = infinity multiplies by exp(eta h) with Re h
+    bounded instead of using the inner-outer factorization; (6.6) is proved by a recursion instead of analytic
+    continuation. NOTEBOOK.md has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv4)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation, and the
+    final statements, the counterexample and the corrected paper after it. The main statements are checked by
+    lake comparator against the self-contained HilbertPointsChallenge.lean.
+
+alignment:
+  namespace: "HilbertPoints"
+  note: "Definitions: HilbertPoints/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

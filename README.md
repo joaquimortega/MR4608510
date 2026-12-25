@@ -10,7 +10,7 @@ A nontrivial function `φ` of the Hardy space `H^p(𝕋^d)` is a *Hilbert point*
 
 ## Conjecture 3.1 of the paper is false
 
-The paper conjectures that the description of the Hilbert points `∑ c_j z_j` for `p > 2` holds also for `1 ≤ p < 2`. **It does not hold for `d = 3`:** for every `p < 2` close to `2` there is `0 < b < 1` such that `z₁ + z₂ + b z₃` is a Hilbert point in `H^p(𝕋³)` (`eventually_exists_isHilbertPoint`, `not_conjecture31`, in `Counterexample.lean`; proof in [`blueprint/F_counterexample.md`](blueprint/F_counterexample.md)). This was found during the formalization and it is not in the paper. No theorem of the paper is affected.
+The paper conjectures that the description of the Hilbert points `∑ c_j z_j` for `p > 2` holds also for `1 ≤ p < 2`. **It does not hold for `d = 3`:** for every `p < 2` close to `2` there is `0 < b < 1` such that `z₁ + z₂ + b z₃` is a Hilbert point in `H^p(𝕋³)` (`eventually_exists_isHilbertPoint`, `not_conjecture31`, in `Counterexample.lean`; proof in [`blueprint/F_counterexample.md`](blueprint/F_counterexample.md)). This was found during the formalization and it is not in the paper. Adding zero coefficients gives the same for every `d ≥ 3`. For `p` not close to `2`, for instance `p = 1`, there is numerical evidence and no proof. No theorem of the paper is affected.
 
 ## What is proved
 
@@ -32,7 +32,7 @@ All the numbered results of the paper with complete proofs: no `sorry`, no axiom
 | Lemma 5.1, Theorem 5.2, (1.6) for `p ≥ 2` | `lemma_5_1`, `theorem_5_2`, `theorem_5_2_isLeast`, `eq_1_6` | `Khinchin.lean` |
 | The limit in Theorem 5.2 | `tendsto_khinchin`, `tendsto_integral_norm_rpow` | `Khinchin.lean`, `SteinhausLimit.lean` |
 | Theorem 6.1 | `theorem_6_1` | `FourMonomials.lean` |
-| Theorem 6.2, (6.2)–(6.4), finitely many `p` | `theorem_6_2`, `eq_6_2`, `eq_6_3`, `eq_6_4`, `finite_setOf_isHilbertPoint_cubic` | `Example.lean`, `HalfPlane.lean` |
+| Theorem 6.2, (6.2)–(6.4), finitely many `p` | `theorem_6_2`, `eq_6_2`, `eq_6_3`, `eq_6_4`, `finite_setOf_isHilbertPoint_cubic` | `Example.lean`, `ExampleMoments.lean`, `HalfPlane.lean` |
 | (6.6), (6.7), the recursions | `eq_6_6`, `eq_6_7`, `coeff_dualFun_sum_add_two` | `Recursions.lean` |
 | Conjecture 3.1 is false (not in the paper) | `not_conjecture31`, `eventually_exists_isHilbertPoint` | `Counterexample.lean` |
 
@@ -64,7 +64,7 @@ Not formalized: (1.6) for `p < 2` with the best lower constant (Sawa, König–K
 - [comparator](https://github.com/leanprover/comparator) checks the 67 main theorems. `HilbertPointsChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
 - `lake build` gives no warning in `HilbertPoints/` (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 - The axioms of all the theorems of `HilbertPoints/` are `propext`, `Classical.choice` and `Quot.sound`.
-- `HilbertPoints/` has NN files and about NNNN lines.
+- `HilbertPoints/` has 28 files and about 12560 lines.
 
 ## Building
 
