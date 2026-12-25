@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HilbertPoints.LinearHilbert
-public import HilbertPoints.Circles
+import HilbertPoints.Circles
 import HilbertPoints.Critical
 
 /-!
@@ -24,6 +24,7 @@ namespace HilbertPoints
 
 variable {ι : Type*} [Fintype ι] {p : ℝ}
 
+/-- The coefficient of `z_j` in `P(|φ|^{p-2} φ)` is not zero if `c_j ≠ 0`. -/
 private lemma rieszCoeff_ne_zero (hp : 1 ≤ p) {c : ι → ℂ} {j : ι} (hj : c j ≠ 0) :
     rieszCoeff p c j ≠ 0 := by
   classical
@@ -32,12 +33,14 @@ private lemma rieszCoeff_ne_zero (hp : 1 ≤ p) {c : ι → ℂ} {j : ι} (hj : 
   have h2 : (p : ℂ) / 2 ≠ 0 := div_ne_zero (by exact_mod_cast (show p ≠ 0 by linarith)) two_ne_zero
   exact mul_ne_zero (mul_ne_zero h2 hj) (by exact_mod_cast h1.ne')
 
+/-- `‖P(|φ|^{p-2} φ)‖₂ > 0` for `φ ≠ 0`. -/
 private lemma norm2_rieszCoeff_pos (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) :
     0 < norm2 (rieszCoeff p c) := by
   classical
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hc
   exact norm2_pos (Function.ne_iff.2 ⟨j, rieszCoeff_ne_zero hp hj⟩)
 
+/-- `|r_j(c)| = (p/2) |c_j| I_j(c)`, also if `c_j = 0`. -/
 private lemma norm_rieszCoeff [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) (j : ι) :
     ‖rieszCoeff p c j‖ = p / 2 * ‖c j‖ * radialMean (p - 2) c j := by
   rcases eq_or_ne (c j) 0 with hj | hj
@@ -47,6 +50,7 @@ private lemma norm_rieszCoeff [DecidableEq ι] (hp : 1 ≤ p) (c : ι → ℂ) (
     Real.norm_of_nonneg (by linarith : (0 : ℝ) ≤ p), Real.norm_of_nonneg h1.le,
     Complex.norm_two]
 
+/-- `|(𝒫_p φ)_j| = |r_j| / ‖r‖₂`, where `r = P(|φ|^{p-2} φ)`. -/
 private lemma norm_step (p : ℝ) (c : ι → ℂ) (j : ι) :
     ‖step p c j‖ = ‖rieszCoeff p c j‖ / norm2 (rieszCoeff p c) := by
   have h : 0 ≤ norm2 (rieszCoeff p c) := Real.sqrt_nonneg _
@@ -127,12 +131,14 @@ theorem exists_iterate_step_eq
     push_cast
     ring
 
+/-- Assertion (iii) for one step. -/
 private lemma norm_step_eq_of_norm_eq (hp : 1 ≤ p) {c : ι → ℂ} {j k : ι} (h : ‖c j‖ = ‖c k‖) :
     ‖step p c j‖ = ‖step p c k‖ := by
   classical
   rw [norm_step, norm_step, norm_rieszCoeff hp, norm_rieszCoeff hp,
     radialMean_eq_of_norm_eq h, h]
 
+/-- Assertion (iv) for one step. -/
 private lemma norm_step_lt_of_norm_lt (hp : 1 ≤ p) {c : ι → ℂ} {j k : ι} (h : ‖c k‖ < ‖c j‖) :
     ‖step p c k‖ < ‖step p c j‖ := by
   classical
@@ -165,11 +171,19 @@ theorem norm_iterate_step_lt
     simp only [Function.iterate_succ_apply']
     exact norm_step_lt_of_norm_lt hp ih
 
+/-- The iterates of `φ ≠ 0` are not zero. -/
 private lemma iterate_step_ne_zero (hp : 1 ≤ p) {c : ι → ℂ} (hc : c ≠ 0) (n : ℕ) :
     (step p)^[n] c ≠ 0 := by
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hc
   obtain ⟨t, ht, he⟩ := exists_iterate_step_eq hp hj n
   exact Function.ne_iff.2 ⟨j, he ▸ mul_ne_zero (by exact_mod_cast ht.ne') hj⟩
+
+/-- The coefficient at `j` of every iterate is not zero if `c_j ≠ 0`. -/
+private lemma norm_iterate_step_pos (hp : 1 ≤ p) {c : ι → ℂ} {j : ι} (hj : c j ≠ 0) (n : ℕ) :
+    0 < ‖(step p)^[n] c j‖ := by
+  obtain ⟨t, ht, he⟩ := exists_iterate_step_eq hp hj n
+  rw [he]
+  exact norm_pos_iff.2 (mul_ne_zero (by exact_mod_cast ht.ne') hj)
 
 /-- The iterate is determined by its moduli and the arguments of the initial coefficients. -/
 private lemma iterate_step_eq_norm_mul (hp : 1 ≤ p) (c : ι → ℂ) (j : ι) (n : ℕ) :
@@ -190,10 +204,7 @@ private lemma tendsto_of_ratio (hp : 1 ≤ p) {c : ι → ℂ} {j₀ : ι} (h0 :
       Tendsto (fun n ↦ (step p)^[n] c) atTop (𝓝 y) ∧ norm2 y = 1 ∧
       IsHilbertPoint (.ofReal p) (lin y) := by
   have hc : c ≠ 0 := Function.ne_iff.2 ⟨j₀, h0⟩
-  have hne : ∀ n, ‖(step p)^[n] c j₀‖ ≠ 0 := fun n ↦ by
-    obtain ⟨t, ht, he⟩ := exists_iterate_step_eq hp h0 n
-    rw [he]
-    exact norm_ne_zero_iff.2 (mul_ne_zero (by exact_mod_cast ht.ne') h0)
+  have hne : ∀ n, ‖(step p)^[n] c j₀‖ ≠ 0 := fun n ↦ (norm_iterate_step_pos hp h0 n).ne'
   have hL0 : L j₀ = 1 :=
     tendsto_nhds_unique (hL j₀) (tendsto_const_nhds.congr fun n ↦ (div_self (hne n)).symm)
   have hS : 0 < ∑ i, L i ^ 2 :=
@@ -237,6 +248,46 @@ private lemma tendsto_of_ratio (hp : 1 ≤ p) {c : ι → ℂ} {j₀ : ι} (h0 :
     isFixedPt_of_tendsto_iterate hlim (continuousAt_step hp hy0)
   exact ⟨y, fun _ ↦ rfl, hlim, hn, (step_eq_self_iff hp hn).1 hfix⟩
 
+/-- If `I_j(c) < I_k(c)`, then a step increases the ratio `|c_k| / |c_j|`. -/
+private lemma norm_step_mul_lt (hp : 1 ≤ p) [DecidableEq ι] {c : ι → ℂ} {j k : ι} (hj : c j ≠ 0)
+    (hk : c k ≠ 0) (hI : radialMean (p - 2) c j < radialMean (p - 2) c k) :
+    ‖step p c j‖ * ‖c k‖ < ‖c j‖ * ‖step p c k‖ := by
+  have hr := norm2_rieszCoeff_pos hp (c := c) fun h ↦ hk (congrFun h k)
+  rw [norm_step, norm_step, norm_rieszCoeff hp, norm_rieszCoeff hp, ← mul_div_assoc ‖c j‖,
+    div_mul_eq_mul_div]
+  refine div_lt_div_of_pos_right ?_ hr
+  have := mul_lt_mul_of_pos_left hI (show 0 < p / 2 * ‖c j‖ * ‖c k‖ by
+    have : (0 : ℝ) < p / 2 := by linarith
+    have := norm_pos_iff.2 hj
+    have := norm_pos_iff.2 hk
+    positivity)
+  linarith
+
+/-- For `p > 2`, if `|c_{j₀}|` is the largest modulus, the ratios `|c_j^{(n)}| / |c_{j₀}^{(n)}|`
+do not decrease. -/
+private lemma monotone_ratio (hp : 2 < p) {c : ι → ℂ} {j₀ : ι} (h0 : c j₀ ≠ 0)
+    (hmax : ∀ j, ‖c j‖ ≤ ‖c j₀‖) (j : ι) :
+    Monotone fun n ↦ ‖(step p)^[n] c j‖ / ‖(step p)^[n] c j₀‖ := by
+  classical
+  have hp1 : 1 ≤ p := by linarith
+  refine monotone_nat_of_le_succ fun n ↦ ?_
+  have h1 := norm_iterate_step_pos hp1 h0 (n + 1)
+  have h2 := norm_iterate_step_pos hp1 h0 n
+  have hle : ‖(step p)^[n] c j‖ ≤ ‖(step p)^[n] c j₀‖ := by
+    rcases (hmax j).lt_or_eq with h | h
+    · exact (norm_iterate_step_lt hp1 h n).le
+    · exact (norm_iterate_step_eq hp1 h n).le
+  simp only [Function.iterate_succ_apply'] at h1 ⊢
+  generalize (step p)^[n] c = d at h1 h2 hle ⊢
+  rcases hle.lt_or_eq with hlt | heq
+  swap
+  · rw [heq, norm_step_eq_of_norm_eq hp1 heq, div_self h1.ne', div_self h2.ne']
+  rcases eq_or_ne (d j) 0 with hj | hj
+  · simp only [hj, norm_zero, zero_div]
+    positivity
+  rw [div_le_div_iff₀ h2 h1, mul_comm ‖d j‖, mul_comm ‖step p d j‖]
+  exact (norm_step_mul_lt hp1 (norm_pos_iff.1 h2) hj (radialMean_lt hp hj hlt)).le
+
 /-- The limit of the iterates for `2 < p < ∞` and an arbitrary `φ₀(z) = ∑ c_j z_j`, not zero (see
 after (1.5)): the normalized Hilbert point whose nonzero coefficients are at the `j` with `c_j ≠ 0`,
 with the arguments of the `c_j`. -/
@@ -248,75 +299,31 @@ theorem tendsto_iterate_step (hp : 2 < p) {c : ι → ℂ} (hc : c ≠ 0) :
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
   obtain ⟨j₀, -, hmax⟩ := Finset.exists_max_image Finset.univ (fun j ↦ ‖c j‖)
     ⟨i, Finset.mem_univ i⟩
-  have h0 : c j₀ ≠ 0 := norm_pos_iff.1 ((norm_pos_iff.2 hi).trans_le (hmax i (Finset.mem_univ i)))
-  set ρ : ι → ℕ → ℝ := fun j n ↦ ‖(step p)^[n] c j‖ / ‖(step p)^[n] c j₀‖ with hρ
-  have hpos : ∀ n, 0 < ‖(step p)^[n] c j₀‖ := fun n ↦ by
-    obtain ⟨t, ht, he⟩ := exists_iterate_step_eq hp1 h0 n
-    rw [he]
-    exact norm_pos_iff.2 (mul_ne_zero (by exact_mod_cast ht.ne') h0)
-  have hle : ∀ j n, ‖(step p)^[n] c j‖ ≤ ‖(step p)^[n] c j₀‖ := fun j n ↦ by
-    rcases (hmax j (Finset.mem_univ j)).lt_or_eq with h | h
+  replace hmax : ∀ j, ‖c j‖ ≤ ‖c j₀‖ := fun j ↦ hmax j (Finset.mem_univ j)
+  have h0 : c j₀ ≠ 0 := norm_pos_iff.1 ((norm_pos_iff.2 hi).trans_le (hmax i))
+  have hbdd : ∀ j, BddAbove (range fun n ↦ ‖(step p)^[n] c j‖ / ‖(step p)^[n] c j₀‖) := by
+    refine fun j ↦ ⟨1, ?_⟩
+    rintro _ ⟨n, rfl⟩
+    refine div_le_one_of_le₀ ?_ (norm_nonneg _)
+    rcases (hmax j).lt_or_eq with h | h
     · exact (norm_iterate_step_lt hp1 h n).le
     · exact (norm_iterate_step_eq hp1 h n).le
-  have hmono : ∀ j, Monotone (ρ j) := fun j ↦ by
-    refine monotone_nat_of_le_succ fun n ↦ ?_
-    simp only [hρ, Function.iterate_succ_apply']
-    have h1 := hpos (n + 1)
-    have h2 := hpos n
-    have hle' := hle j n
-    rw [Function.iterate_succ_apply'] at h1
-    generalize (step p)^[n] c = d at h1 h2 hle' ⊢
-    rcases hle'.lt_or_eq with hlt | heq
-    swap
-    · rw [heq, norm_step_eq_of_norm_eq hp1 heq, div_self h1.ne', div_self h2.ne']
-    rcases eq_or_ne (d j) 0 with hj | hj
-    · simp only [hj, norm_zero, zero_div]
-      positivity
-    have hd0 : d j₀ ≠ 0 := norm_pos_iff.1 h2
-    have hI := radialMean_lt hp hj hlt
-    have hr := norm2_rieszCoeff_pos hp1 (c := d) fun h ↦ hd0 (congrFun h j₀)
-    rw [div_le_div_iff₀ h2 h1, norm_step, norm_step, norm_rieszCoeff hp1, norm_rieszCoeff hp1,
-      div_mul_eq_mul_div (p / 2 * ‖d j‖ * radialMean (p - 2) d j), ← mul_div_assoc ‖d j‖]
-    refine div_le_div_of_nonneg_right ?_ hr.le
-    have := mul_le_mul_of_nonneg_left hI.le
-      (show 0 ≤ p / 2 * ‖d j‖ * ‖d j₀‖ by
-        have : (0 : ℝ) ≤ p / 2 := by linarith
-        positivity)
-    linarith
-  have hbdd : ∀ j, BddAbove (range (ρ j)) := fun j ↦
-    ⟨1, by rintro _ ⟨n, rfl⟩; exact div_le_one_of_le₀ (hle j n) (norm_nonneg _)⟩
-  set L : ι → ℝ := fun j ↦ ⨆ n, ρ j n
-  have hL : ∀ j, Tendsto (ρ j) atTop (𝓝 (L j)) := fun j ↦
-    tendsto_atTop_ciSup (hmono j) (hbdd j)
-  obtain ⟨y, hy, hlim, hn, hH⟩ := tendsto_of_ratio hp1 h0 hL
+  set L : ι → ℝ := fun j ↦ ⨆ n, ‖(step p)^[n] c j‖ / ‖(step p)^[n] c j₀‖
+  obtain ⟨y, hy, hlim, hn, hH⟩ := tendsto_of_ratio hp1 h0 (L := L)
+    fun j ↦ tendsto_atTop_ciSup (monotone_ratio hp h0 hmax j) (hbdd j)
   have h2 : (2 : ℝ≥0∞) < .ofReal p := by
     rw [← ENNReal.ofReal_ofNat 2]
     exact (ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 hp
-  have hsame := theorem_1_4 h2 hH
-  have hyn : ∀ j, c j ≠ 0 → y j ≠ 0 := fun j hj ↦ by
-    have hLj : 0 < L j := by
-      refine lt_of_lt_of_le ?_ (le_ciSup (hbdd j) 0)
-      exact div_pos (norm_pos_iff.2 hj) (norm_pos_iff.2 h0)
+  have hsupp : ∀ j, y j ≠ 0 ↔ c j ≠ 0 := by
+    refine fun j ↦ ⟨fun h h0 ↦ h (by rw [hy, h0]; simp), fun hj ↦ ?_⟩
+    have hLj : 0 < L j :=
+      (div_pos (norm_pos_iff.2 hj) (norm_pos_iff.2 h0)).trans_le (le_ciSup (hbdd j) 0)
     have hS : 0 < ∑ i, L i ^ 2 :=
       Finset.sum_pos' (fun i _ ↦ sq_nonneg _) ⟨j, Finset.mem_univ _, by positivity⟩
     have hj' : (‖c j‖ : ℂ) ≠ 0 := by exact_mod_cast (norm_pos_iff.2 hj).ne'
     rw [hy]
     exact mul_ne_zero (by exact_mod_cast (div_pos hLj (Real.sqrt_pos.2 hS)).ne')
       (div_ne_zero hj hj')
-  have hny : ∀ j, ‖y j‖ = if c j ≠ 0 then ‖y j₀‖ else 0 := fun j ↦ by
-    split_ifs with hj
-    · exact hsame j j₀ (hyn j hj) (hyn j₀ h0)
-    · rw [hy, not_not.1 hj]
-      simp
-  have hcard : (Nat.card {i // c i ≠ 0} : ℝ) * ‖y j₀‖ ^ 2 = 1 := by
-    have h1 := sq_norm2 y
-    rw [hn, one_pow] at h1
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    conv_rhs => rw [h1]
-    rw [Finset.sum_congr rfl fun j _ ↦ show ‖y j‖ ^ 2 = if c j ≠ 0 then ‖y j₀‖ ^ 2 else 0 by
-      rw [hny j]; split_ifs <;> simp, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-  have hval : ‖y j₀‖ = (√(Nat.card {i // c i ≠ 0}))⁻¹ := by
-    rw [← Real.sqrt_inv, ← Real.sqrt_sq (norm_nonneg (y j₀)), eq_inv_of_mul_eq_one_right hcard]
   convert hlim using 2
   funext j
   rcases eq_or_ne (c j) 0 with hj | hj
@@ -326,7 +333,8 @@ theorem tendsto_iterate_step (hp : 2 < p) {c : ι → ℂ} (hc : c ≠ 0) :
     have h4 := ((tendsto_pi_nhds.1 hlim j).norm.ofReal.mul_const (c j / ‖c j‖))
     exact tendsto_nhds_unique (tendsto_pi_nhds.1 hlim j)
       (h4.congr fun n ↦ (iterate_step_eq_norm_mul hp1 c j n).symm)
-  rw [h3, hny j, ite_eq_left hj, hval]
+  rw [h3, norm_eq_inv_sqrt_card_of_sameModulus hn (theorem_1_4 h2 hH) ((hsupp j).2 hj),
+    Nat.card_congr (Equiv.subtypeEquivRight hsupp), Complex.ofReal_inv]
 
 /-- **Theorem 4.2.** Let `2 < p < ∞` and let `φ₀(z) = ∑ c_j z_j` be in the unit sphere of
 `H²(𝕋^d)`, with `c_j ≠ 0` for all `j`. Then `𝒫_p^n φ₀(z) → d^{-1/2} ∑ (c_j / |c_j|) z_j`. -/
@@ -340,7 +348,7 @@ theorem theorem_4_2
   have h := tendsto_iterate_step hp hc0
   rwa [Nat.card_congr (Equiv.subtypeUnivEquiv h0), Nat.card_eq_fintype_card] at h
 
-/-- Comparison of the squares of the two moduli on the unit sphere of `ℂ²`. -/
+/-- `|d₁|² + |d₂|² = 1` on the unit sphere of `ℂ²`. -/
 private lemma sq_add_sq_of_norm2 {d : Fin 2 → ℂ} (h : norm2 d = 1) :
     ‖d 0‖ ^ 2 + ‖d 1‖ ^ 2 = 1 := by
   have := sq_norm2 d
@@ -357,17 +365,9 @@ theorem norm_step_lt_two_variables (hp : 2 < p) {a b : ℂ} (hb : b ≠ 0) (h : 
   have ha : a ≠ 0 := norm_pos_iff.1 ((norm_nonneg b).trans_lt h)
   have hc : c ≠ 0 := Function.ne_iff.2 ⟨0, ha⟩
   have hI := radialMean_lt hp (c := c) (j := 0) (k := 1) hb h
-  have hr := norm2_rieszCoeff_pos hp1 hc
   have key : ‖b‖ * ‖step p c 0‖ < ‖a‖ * ‖step p c 1‖ := by
-    rw [norm_step, norm_step, norm_rieszCoeff hp1, norm_rieszCoeff hp1, h0, h1',
-      ← mul_div_assoc ‖b‖, ← mul_div_assoc ‖a‖]
-    refine div_lt_div_of_pos_right ?_ hr
-    have := mul_lt_mul_of_pos_left hI (show 0 < p / 2 * ‖a‖ * ‖b‖ by
-      have : (0 : ℝ) < p / 2 := by linarith
-      have := norm_pos_iff.2 ha
-      have := norm_pos_iff.2 hb
-      positivity)
-    linarith
+    rw [mul_comm]
+    exact norm_step_mul_lt hp1 ha hb hI
   have s1 := sq_add_sq_of_norm2 h1
   have s2 := sq_add_sq_of_norm2 (norm2_step hp1 hc)
   rw [h0, h1'] at s1
@@ -399,23 +399,6 @@ private lemma radialMean_lt_two_variables (hp : 1 ≤ p) (hp2 : p < 2) {c : Fin 
     rwa [radialMean_comp_equiv, radialMean_comp_equiv, Equiv.swap_apply_left,
       Equiv.swap_apply_right] at this
 
-/-- For `p < 2` the ratio of the smaller modulus to the larger one decreases in a step. -/
-private lemma norm_step_mul_lt_two_variables (hp : 1 ≤ p) (hp2 : p < 2) {c : Fin 2 → ℂ}
-    {j k : Fin 2} (hk : c k ≠ 0) (h : ‖c k‖ < ‖c j‖) :
-    ‖step p c k‖ * ‖c j‖ < ‖c k‖ * ‖step p c j‖ := by
-  have hj : c j ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
-  have hI := radialMean_lt_two_variables hp hp2 hk h
-  have hr := norm2_rieszCoeff_pos hp (c := c) fun h ↦ hk (congrFun h k)
-  rw [norm_step, norm_step, norm_rieszCoeff hp, norm_rieszCoeff hp, ← mul_div_assoc ‖c k‖,
-    div_mul_eq_mul_div]
-  refine div_lt_div_of_pos_right ?_ hr
-  have := mul_lt_mul_of_pos_left hI (show 0 < p / 2 * ‖c j‖ * ‖c k‖ by
-    have : (0 : ℝ) < p / 2 := by linarith
-    have := norm_pos_iff.2 hj
-    have := norm_pos_iff.2 hk
-    positivity)
-  linarith
-
 /-- Two variables, `1 ≤ p < 2`: the largest coefficient increases. -/
 theorem lt_norm_step_two_variables (hp : 1 ≤ p) (hp2 : p < 2) {a b : ℂ} (hb : b ≠ 0)
     (h : ‖b‖ < ‖a‖) (h1 : norm2 ![a, b] = 1) : ‖a‖ < ‖step p ![a, b] 0‖ := by
@@ -424,7 +407,8 @@ theorem lt_norm_step_two_variables (hp : 1 ≤ p) (hp2 : p < 2) {a b : ℂ} (hb 
   have h1' : c 1 = b := rfl
   have ha : a ≠ 0 := norm_pos_iff.1 ((norm_nonneg b).trans_lt h)
   have hc : c ≠ 0 := Function.ne_iff.2 ⟨0, ha⟩
-  have key := norm_step_mul_lt_two_variables hp hp2 (c := c) (j := 0) (k := 1) hb h
+  have key := norm_step_mul_lt hp (c := c) (j := 1) (k := 0) hb ha
+    (radialMean_lt_two_variables hp hp2 (c := c) (j := 0) (k := 1) hb h)
   rw [h0, h1'] at key
   have s1 := sq_add_sq_of_norm2 h1
   have s2 := sq_add_sq_of_norm2 (norm2_step hp hc)
@@ -452,30 +436,47 @@ theorem iterate_step_two_variables_of_eq (hp : 1 ≤ p) {a b : ℂ} (h : ‖a‖
   have hH := theorem_1_3 (p := .ofReal p) (ENNReal.one_le_ofReal.2 hp) hc hs
   exact Function.iterate_fixed ((step_eq_self_iff hp h1).2 hH) n
 
+/-- For two variables and `p < 2` the ratio of the smaller modulus to the larger one does not
+increase. -/
+private lemma antitone_ratio_two_variables (hp : 1 ≤ p) (hp2 : p < 2) {c : Fin 2 → ℂ}
+    {j k : Fin 2} (h : ‖c k‖ < ‖c j‖) :
+    Antitone fun n ↦ ‖(step p)^[n] c k‖ / ‖(step p)^[n] c j‖ := by
+  have hj : c j ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
+  refine antitone_nat_of_succ_le fun n ↦ ?_
+  have h1 := norm_iterate_step_pos hp hj (n + 1)
+  have h2 := norm_iterate_step_pos hp hj n
+  have hlt := norm_iterate_step_lt hp h n
+  simp only [Function.iterate_succ_apply'] at h1 ⊢
+  generalize (step p)^[n] c = d at h1 h2 hlt ⊢
+  rcases eq_or_ne (d k) 0 with hk | hk
+  · have : step p d k = 0 := by rw [step, rieszCoeff_eq_zero p hk, zero_div]
+    simp [this, hk]
+  rw [div_le_div_iff₀ h1 h2]
+  exact (norm_step_mul_lt hp hk (norm_pos_iff.1 h2)
+    (radialMean_lt_two_variables hp hp2 hk hlt)).le
+
+/-- If `‖y‖₂ = 1`, the nonzero coefficients of `y` have the same modulus and `|y_k| < |y_j|`, then
+`y_k = 0` and `|y_j| = 1`. -/
+private lemma eq_zero_of_sameModulus_two_variables {y : Fin 2 → ℂ} (hn : norm2 y = 1)
+    (hs : SameModulus y) {j k : Fin 2} (hjk : j ≠ k) (h : ‖y k‖ < ‖y j‖) :
+    y k = 0 ∧ ‖y j‖ = 1 := by
+  have hk : y k = 0 := by
+    by_contra hk
+    exact h.ne (hs k j hk (norm_pos_iff.1 ((norm_nonneg _).trans_lt h)))
+  refine ⟨hk, ?_⟩
+  have h2 := sq_norm2 y
+  rw [hn, one_pow, Fintype.sum_eq_add j k hjk fun i hi ↦ absurd hi (by omega), hk, norm_zero] at h2
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by simpa using h2.symm)
+
+/-- Two variables, `1 ≤ p < 2`, `|c_j| > |c_k|`: the iterates tend to the multiple of `z_j`. -/
 private lemma tendsto_iterate_step_fin_two (hp : 1 ≤ p) (hp2 : p < 2) {c : Fin 2 → ℂ}
     {j k : Fin 2} (hjk : j ≠ k) (h : ‖c k‖ < ‖c j‖) :
     Tendsto (fun n ↦ (step p)^[n] c) atTop (𝓝 (Pi.single j (c j / ‖c j‖))) := by
   have hj : c j ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
-  set ρ : Fin 2 → ℕ → ℝ := fun i n ↦ ‖(step p)^[n] c i‖ / ‖(step p)^[n] c j‖ with hρ
-  have hpos : ∀ n, 0 < ‖(step p)^[n] c j‖ := fun n ↦ by
-    obtain ⟨t, ht, he⟩ := exists_iterate_step_eq hp hj n
-    rw [he]
-    exact norm_pos_iff.2 (mul_ne_zero (by exact_mod_cast ht.ne') hj)
-  have hanti : Antitone (ρ k) := by
-    refine antitone_nat_of_succ_le fun n ↦ ?_
-    have h1 := hpos (n + 1)
-    have h2 := hpos n
-    have hlt := norm_iterate_step_lt hp h n
-    simp only [hρ, Function.iterate_succ_apply'] at h1 ⊢
-    generalize (step p)^[n] c = d at h1 h2 hlt ⊢
-    rcases eq_or_ne (d k) 0 with hk | hk
-    · have : step p d k = 0 := by rw [step, rieszCoeff_eq_zero p hk, zero_div]
-      simp [this, hk]
-    rw [div_le_div_iff₀ h1 h2]
-    exact (norm_step_mul_lt_two_variables hp hp2 hk hlt).le
-  have hbdd : BddBelow (range (ρ k)) :=
+  set ρ : ℕ → ℝ := fun n ↦ ‖(step p)^[n] c k‖ / ‖(step p)^[n] c j‖
+  have hbdd : BddBelow (range ρ) :=
     ⟨0, by rintro _ ⟨n, rfl⟩; exact div_nonneg (norm_nonneg _) (norm_nonneg _)⟩
-  set l : ℝ := ⨅ n, ρ k n with hl
+  set l : ℝ := ⨅ n, ρ n
   have hl0 : 0 ≤ l := le_ciInf fun n ↦ div_nonneg (norm_nonneg _) (norm_nonneg _)
   have hl1 : l < 1 :=
     (ciInf_le hbdd 0).trans_lt ((div_lt_one (norm_pos_iff.2 hj)).2 h)
@@ -483,49 +484,38 @@ private lemma tendsto_iterate_step_fin_two (hp : 1 ≤ p) (hp2 : p < 2) {c : Fin
   have hLj : L j = 1 := Function.update_self ..
   have hLk : L k = l := Function.update_of_ne hjk.symm ..
   have hcases : ∀ i, i = j ∨ i = k := fun i ↦ by omega
-  have hL : ∀ i, Tendsto (ρ i) atTop (𝓝 (L i)) := fun i ↦ by
+  have hL : ∀ i, Tendsto (fun n ↦ ‖(step p)^[n] c i‖ / ‖(step p)^[n] c j‖) atTop (𝓝 (L i)) := by
+    intro i
     rcases hcases i with rfl | rfl
     · rw [hLj]
-      exact tendsto_const_nhds.congr fun n ↦ (div_self (hpos n).ne').symm
+      exact tendsto_const_nhds.congr fun n ↦ (div_self (norm_iterate_step_pos hp hj n).ne').symm
     · rw [hLk]
-      exact tendsto_atTop_ciInf hanti hbdd
+      exact tendsto_atTop_ciInf (antitone_ratio_two_variables hp hp2 h) hbdd
   obtain ⟨y, hy, hlim, hn, hH⟩ := tendsto_of_ratio hp hj hL
   have hp2' : ENNReal.ofReal p ≠ 2 := by
     rw [← ENNReal.ofReal_ofNat 2]
     exact ((ENNReal.ofReal_lt_ofReal_iff two_pos).2 hp2).ne
-  have hsame := sameModulus_of_isHilbertPoint_two_variables (ENNReal.one_le_ofReal.2 hp) hp2' hH
-  have hS : 0 < √(∑ i, L i ^ 2) := Real.sqrt_pos.2 <|
+  set S : ℝ := √(∑ i, L i ^ 2)
+  have hS : 0 < S := Real.sqrt_pos.2 <|
     Finset.sum_pos' (fun i _ ↦ sq_nonneg _) ⟨j, Finset.mem_univ _, by simp [hLj]⟩
-  have hunit : ∀ i, c i ≠ 0 → ‖c i / (‖c i‖ : ℂ)‖ = 1 := fun i hi ↦ by
-    rw [norm_div, Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.2 hi)]
-  have hny : ∀ i, c i ≠ 0 → ‖y i‖ = |L i| / √(∑ i, L i ^ 2) := fun i hi ↦ by
-    rw [hy, norm_mul, hunit i hi, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_div,
-      abs_of_pos hS]
-  have hyk : y k = 0 := by
-    by_contra hne
-    have hck : c k ≠ 0 := fun h0 ↦ hne (by rw [hy, h0]; simp)
-    have hyj : y j ≠ 0 := norm_pos_iff.1 (by
-      rw [hny j hj, hLj, abs_one]
-      positivity)
-    have := hsame k j hne hyj
-    rw [hny k hck, hny j hj, hLk, hLj, abs_one, abs_of_nonneg hl0] at this
-    exact hl1.ne ((div_left_inj₀ hS.ne').1 this)
-  have hsum : ∑ i, L i ^ 2 = L j ^ 2 + L k ^ 2 :=
-    Fintype.sum_eq_add j k hjk fun i hi ↦
-      absurd (hcases i) (not_or.2 ⟨hi.1, hi.2⟩)
-  have hyj : y j = c j / ‖c j‖ := by
-    have h1 : ‖y k‖ = 0 := by rw [hyk, norm_zero]
-    have h2 := sq_norm2 y
-    rw [hn, one_pow, Fintype.sum_eq_add j k hjk fun i hi ↦
-      absurd (hcases i) (not_or.2 ⟨hi.1, hi.2⟩), h1, hny j hj, hLj, abs_one] at h2
-    have h3 : 1 / √(∑ i, L i ^ 2) = 1 :=
-      (pow_eq_one_iff_of_nonneg (by positivity) two_ne_zero).1 (by simpa using h2.symm)
-    rw [hy, hLj, h3, Complex.ofReal_one, one_mul]
+  have hunit : ‖c j / (‖c j‖ : ℂ)‖ = 1 := by
+    rw [norm_div, Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.2 hj)]
+  have hyj : ‖y j‖ = 1 / S := by
+    rw [hy, norm_mul, hunit, mul_one, hLj, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity)]
+  have hyk : ‖y k‖ ≤ l / S := by
+    rw [hy, norm_mul, hLk, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    refine mul_le_of_le_one_right (by positivity) ?_
+    rw [norm_div, Complex.norm_real, norm_norm]
+    exact div_self_le_one _
+  have hlt : ‖y k‖ < ‖y j‖ := hyj ▸ hyk.trans_lt (div_lt_div_of_pos_right hl1 hS)
+  obtain ⟨hk0, h1⟩ := eq_zero_of_sameModulus_two_variables hn
+    (sameModulus_of_isHilbertPoint_two_variables (ENNReal.one_le_ofReal.2 hp) hp2' hH) hjk hlt
   have : y = Pi.single j (c j / ‖c j‖) := by
     funext i
     rcases hcases i with rfl | rfl
-    · rw [Pi.single_eq_same, hyj]
-    · rw [Pi.single_eq_of_ne hjk.symm, hyk]
+    · rw [Pi.single_eq_same, hy, hLj, ← hyj, h1, Complex.ofReal_one, one_mul]
+    · rw [Pi.single_eq_of_ne hjk.symm, hk0]
   exact this ▸ hlim
 
 /-- Two variables, `1 ≤ p < 2`, `|a| > |b|`: `𝒫_p^n φ₀ → (a / |a|) z₁` for
@@ -555,6 +545,7 @@ iterates converge to `z₁`? -/
     (∀ j, j ≠ j₀ → c j < c j₀) → norm2 (fun j ↦ (c j : ℂ)) = 1 →
       Tendsto (fun n ↦ (step p)^[n] (fun j ↦ (c j : ℂ))) atTop (𝓝 (Pi.single j₀ (1 : ℂ)))
 
+/-- `I_j(t c) = t^q I_j(c)` for `t ≥ 0`. -/
 private lemma radialMean_const_mul [DecidableEq ι] (q : ℝ) {t : ℝ} (ht : 0 ≤ t) (c : ι → ℂ)
     (j : ι) : radialMean q (fun i ↦ t * c i) j = t ^ q * radialMean q c j := by
   have h : ∀ (r : ℝ) (z : ι → Circle), ‖linAt (fun i ↦ (t : ℂ) * c i) j r z‖ ^ q =

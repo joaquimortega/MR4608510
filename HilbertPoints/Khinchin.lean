@@ -100,88 +100,109 @@ theorem hasDerivAt_khinchin_sqrt [DecidableEq ι] (hp : 1 ≤ p) {s : ι → ℝ
   field_simp
   ring
 
-/-- The inductive step of Lemma 5.1. -/
-private theorem khinchin_lt_succ (hp : 2 < p) {d : ℕ} (hd : 1 ≤ d) :
-    khinchin p (fun _ : Fin d ↦ ((√d)⁻¹ : ℂ)) <
-      khinchin p (fun _ : Fin (d + 1) ↦ ((√(d + 1 : ℕ))⁻¹ : ℂ)) := by
+/-- The squares of the coefficients on the path of the proof of Lemma 5.1: `(1 - t) / d` for the
+first `d` variables and `t` for the last one. -/
+private def pathSq (d : ℕ) (j : Fin (d + 1)) (t : ℝ) : ℝ :=
+  Fin.snoc (α := fun _ ↦ ℝ) (fun _ : Fin d ↦ (1 - t) / d) t j
+
+/-- The coefficients on the path of the proof of Lemma 5.1. -/
+private def pathCoeff (d : ℕ) (t : ℝ) (j : Fin (d + 1)) : ℂ := (√(pathSq d j t) : ℂ)
+
+/-- The value of `pathSq` at the last variable. -/
+private lemma pathSq_last (d : ℕ) (t : ℝ) : pathSq d (Fin.last d) t = t := by
+  simp [pathSq]
+
+/-- The value of `pathSq` at the other variables. -/
+private lemma pathSq_castSucc (d : ℕ) (j : Fin d) (t : ℝ) :
+    pathSq d j.castSucc t = (1 - t) / d := by
+  simp [pathSq]
+
+/-- `Φ(t) = 𝒦_p(c(t))^p` is continuous on `[0, 1 / (d + 1)]`. -/
+private lemma continuousOn_khinchin_path (hp : 1 ≤ p) {d : ℕ} (hd : 1 ≤ d) :
+    ContinuousOn (fun t ↦ khinchin p (pathCoeff d t) ^ p) (Icc 0 (1 / (d + 1))) := by
+  intro t ht
+  have hd0 : (0 : ℝ) < d := by exact_mod_cast hd
+  have ht1 : t < 1 := ht.2.trans_lt (by rw [div_lt_one (by positivity)]; linarith)
+  have hc0 : pathCoeff d t ≠ 0 := by
+    intro h
+    have h1 := congrFun h (⟨0, hd⟩ : Fin d).castSucc
+    simp only [pathCoeff, pathSq_castSucc, Pi.zero_apply, Complex.ofReal_eq_zero] at h1
+    exact (Real.sqrt_pos.2 (div_pos (by linarith) hd0)).ne' h1
+  obtain ⟨L, hL, -⟩ := exists_hasFDerivAt_khinchin_rpow hp hc0
+  have hcc : Continuous (pathCoeff d) := by
+    refine continuous_pi fun j ↦ Complex.continuous_ofReal.comp (Continuous.sqrt ?_)
+    induction j using Fin.lastCases with
+    | last => rw [funext (pathSq_last d)]; exact continuous_id'
+    | cast j => rw [funext (pathSq_castSucc d j)]; fun_prop
+  exact (hL.continuousAt.comp (f := pathCoeff d) hcc.continuousAt).continuousWithinAt
+
+/-- `Φ'(t) > 0` for `0 < t < 1 / (d + 1)`, by the formula for `Φ'` and Lemma 3.1. -/
+private lemma deriv_khinchin_path_pos (hp : 2 < p) {d : ℕ} (hd : 1 ≤ d) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) (1 / (d + 1))) :
+    0 < deriv (fun t ↦ khinchin p (pathCoeff d t) ^ p) t := by
   have hp1 : 1 ≤ p := by linarith
   have hd0 : (0 : ℝ) < d := by exact_mod_cast hd
-  set s : Fin (d + 1) → ℝ → ℝ := fun j t ↦ if j = Fin.last d then t else (1 - t) / d with hs
-  set s' : Fin (d + 1) → ℝ := fun j ↦ if j = Fin.last d then 1 else -1 / d with hs'
-  set c : ℝ → Fin (d + 1) → ℂ := fun t j ↦ (√(s j t) : ℂ) with hc
+  have htd : t < (1 - t) / d := by
+    rw [lt_div_iff₀ hd0]
+    have := ht.2
+    rw [lt_div_iff₀ (by positivity)] at this
+    linarith
+  have hpos : ∀ j, 0 < pathSq d j t := by
+    intro j
+    induction j using Fin.lastCases with
+    | last => rw [pathSq_last]; exact ht.1
+    | cast j => rw [pathSq_castSucc]; exact ht.1.trans htd
+  set s' : Fin (d + 1) → ℝ := Fin.snoc (α := fun _ ↦ ℝ) (fun _ : Fin d ↦ -1 / (d : ℝ)) 1 with hs'
+  have hds : ∀ j, HasDerivAt (pathSq d j) (s' j) t := by
+    intro j
+    induction j using Fin.lastCases with
+    | last =>
+      rw [funext (pathSq_last d), hs', Fin.snoc_last]
+      exact hasDerivAt_id' t
+    | cast j =>
+      rw [funext (pathSq_castSucc d j), hs', Fin.snoc_castSucc]
+      exact ((hasDerivAt_id' t).const_sub 1).div_const _
+  have h : HasDerivAt (fun t ↦ khinchin p (pathCoeff d t) ^ p)
+      (p ^ 2 / 4 * ∑ j, s' j * radialMean (p - 2) (pathCoeff d t) j) t :=
+    hasDerivAt_khinchin_sqrt hp1 hds hpos
+  rw [h.deriv]
+  set I := radialMean (p - 2) (pathCoeff d t)
+  have hI1 : ∀ j : Fin d, I j.castSucc = I (⟨0, hd⟩ : Fin d).castSucc := fun j ↦
+    radialMean_eq_of_norm_eq (by simp only [pathCoeff, pathSq_castSucc])
+  have hlt : I (⟨0, hd⟩ : Fin d).castSucc < I (Fin.last d) := by
+    refine radialMean_lt hp ?_ ?_
+    · simp only [pathCoeff, pathSq_last, ne_eq, Complex.ofReal_eq_zero]
+      exact (Real.sqrt_pos.2 ht.1).ne'
+    · simp only [pathCoeff, pathSq_last, pathSq_castSucc, Complex.norm_real,
+        Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+      exact Real.sqrt_lt_sqrt ht.1.le htd
+  have hsum : ∑ j, s' j * I j = I (Fin.last d) - I (⟨0, hd⟩ : Fin d).castSucc := by
+    rw [Fin.sum_univ_castSucc]
+    simp only [hs', Fin.snoc_castSucc, Fin.snoc_last, hI1, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul]
+    field_simp
+    ring
+  rw [hsum]
+  exact mul_pos (by positivity) (sub_pos.2 hlt)
+
+/-- The inductive step of Lemma 5.1. -/
+private lemma khinchin_lt_succ (hp : 2 < p) {d : ℕ} (hd : 1 ≤ d) :
+    khinchin p (fun _ : Fin d ↦ ((√d)⁻¹ : ℂ)) <
+      khinchin p (fun _ : Fin (d + 1) ↦ ((√(d + 1 : ℕ))⁻¹ : ℂ)) := by
   set T : ℝ := 1 / (d + 1) with hT
   have hT0 : 0 < T := by positivity
-  have hT1 : T < 1 := by
-    rw [hT, div_lt_one (by positivity)]
-    linarith
-  have hlast : ∀ t, s (Fin.last d) t = t := fun t ↦ by simp [hs]
-  have hcast : ∀ (j : Fin d) t, s j.castSucc t = (1 - t) / d := fun j t ↦ by
-    simp [hs, Fin.castSucc_ne_last]
-  have hcont : ContinuousOn (fun t ↦ khinchin p (c t) ^ p) (Icc 0 T) := by
-    intro t ht
-    have hc0 : c t ≠ 0 := by
-      intro h
-      have h1 := congrFun h (⟨0, hd⟩ : Fin d).castSucc
-      simp only [hc, hcast, Pi.zero_apply, Complex.ofReal_eq_zero] at h1
-      exact (Real.sqrt_pos.2 (div_pos (by linarith [ht.2]) hd0)).ne' h1
-    obtain ⟨L, hL, -⟩ := exists_hasFDerivAt_khinchin_rpow hp1 hc0
-    have hcc : Continuous c := by
-      refine continuous_pi fun j ↦ Complex.continuous_ofReal.comp (Continuous.sqrt ?_)
-      by_cases h : j = Fin.last d
-      · simp only [hs, ite_eq_left h]
-        exact continuous_id'
-      · simp only [hs, ite_eq_right h]
-        fun_prop
-    exact (hL.continuousAt.comp (f := c) hcc.continuousAt).continuousWithinAt
-  have hderiv : ∀ t ∈ interior (Icc 0 T), 0 < deriv (fun t ↦ khinchin p (c t) ^ p) t := by
-    intro t ht
-    rw [interior_Icc] at ht
-    have htd : t < (1 - t) / d := by
-      rw [lt_div_iff₀ hd0]
-      have := ht.2
-      rw [hT, lt_div_iff₀ (by positivity)] at this
-      linarith
-    have hpos : ∀ j, 0 < s j t := by
-      intro j
-      induction j using Fin.lastCases with
-      | last => rw [hlast]; exact ht.1
-      | cast j => rw [hcast]; exact ht.1.trans htd
-    have hds : ∀ j, HasDerivAt (s j) (s' j) t := by
-      intro j
-      by_cases h : j = Fin.last d
-      · simp only [hs, hs', ite_eq_left h]
-        exact hasDerivAt_id' t
-      · simp only [hs, hs', ite_eq_right h]
-        exact ((hasDerivAt_id' t).const_sub 1).div_const _
-    have h := hasDerivAt_khinchin_sqrt hp1 hds hpos
-    rw [h.deriv]
-    set I := radialMean (p - 2) (c t)
-    have hI1 : ∀ j : Fin d, I j.castSucc = I (⟨0, hd⟩ : Fin d).castSucc := fun j ↦
-      radialMean_eq_of_norm_eq (by simp only [hc, hcast])
-    have hlt : I (⟨0, hd⟩ : Fin d).castSucc < I (Fin.last d) := by
-      refine radialMean_lt hp ?_ ?_
-      · simp only [hc, hlast, ne_eq, Complex.ofReal_eq_zero]
-        exact (Real.sqrt_pos.2 ht.1).ne'
-      · simp only [hc, hlast, hcast, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-        exact Real.sqrt_lt_sqrt ht.1.le htd
-    have hsum : ∑ j, s' j * I j = I (Fin.last d) - I (⟨0, hd⟩ : Fin d).castSucc := by
-      rw [Fin.sum_univ_castSucc]
-      simp only [hs', Fin.castSucc_ne_last, ite_false, ite_true, hI1, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      field_simp
-      ring
-    change 0 < p ^ 2 / 4 * ∑ j, s' j * I j
-    rw [hsum]
-    exact mul_pos (by positivity) (sub_pos.2 hlt)
-  have h := strictMonoOn_of_deriv_pos (convex_Icc 0 T) hcont hderiv (left_mem_Icc.2 hT0.le)
-    (right_mem_Icc.2 hT0.le) hT0
-  have h0 : c 0 = Fin.snoc (fun _ : Fin d ↦ ((√d)⁻¹ : ℂ)) 0 := by
+  have h := strictMonoOn_of_deriv_pos (convex_Icc 0 T)
+    (continuousOn_khinchin_path (by linarith : 1 ≤ p) hd)
+    (fun t ht ↦ deriv_khinchin_path_pos hp hd (by rwa [interior_Icc] at ht))
+    (left_mem_Icc.2 hT0.le) (right_mem_Icc.2 hT0.le) hT0
+  have h0 : pathCoeff d 0 = Fin.snoc (fun _ : Fin d ↦ ((√d)⁻¹ : ℂ)) 0 := by
     funext j
     induction j using Fin.lastCases with
-    | last => simp [hc, hlast]
-    | cast j => simp [hc, hcast]
-  have h1 : c T = fun _ ↦ ((√(d + 1 : ℕ))⁻¹ : ℂ) := by
+    | last => simp [pathCoeff, pathSq_last]
+    | cast j => simp [pathCoeff, pathSq_castSucc]
+  have h1 : pathCoeff d T = fun _ ↦ ((√(d + 1 : ℕ))⁻¹ : ℂ) := by
     have e : (1 - T) / d = T := by
+      have : (d : ℝ) ≠ 0 := by positivity
       rw [hT]
       field_simp
       ring
@@ -189,8 +210,8 @@ private theorem khinchin_lt_succ (hp : 2 < p) {d : ℕ} (hd : 1 ≤ d) :
       rw [hT, one_div, Real.sqrt_inv, Nat.cast_add_one]
     funext j
     induction j using Fin.lastCases with
-    | last => simp only [hc, hlast, e', Complex.ofReal_inv]
-    | cast j => simp only [hc, hcast, e, e', Complex.ofReal_inv]
+    | last => simp only [pathCoeff, pathSq_last, e', Complex.ofReal_inv]
+    | cast j => simp only [pathCoeff, pathSq_castSucc, e, e', Complex.ofReal_inv]
   simp only [h0, h1, khinchin_snoc_zero] at h
   exact (Real.rpow_lt_rpow_iff ENNReal.toReal_nonneg ENNReal.toReal_nonneg
     (by linarith : 0 < p)).1 h
@@ -216,58 +237,31 @@ theorem tendsto_khinchin (hp : 0 < p) :
   rw [← khinchin_rpow hp]
   exact Real.rpow_rpow_inv ENNReal.toReal_nonneg hp.ne'
 
-/-- **Theorem 5.2** (Khinchin's inequality for Steinhaus variables). For `2 < p < ∞`,
-`‖∑ c_j z_j‖_p ≤ Γ(1 + p/2)^{1/p} (∑ |c_j|²)^{1/2}`. -/
-theorem theorem_5_2 (hp : 2 < p) (c : ι → ℂ) :
-    khinchin p c ≤ Real.Gamma (1 + p / 2) ^ p⁻¹ * norm2 c := by
-  have hp0 : 0 < p := by linarith
-  have hp1 : 1 ≤ p := by linarith
-  set B := Real.Gamma (1 + p / 2) ^ p⁻¹
-  -- the norm of the normalized sums is at most the limit
-  have hlim : ∀ m : ℕ, 1 ≤ m → khinchin p (fun _ : Fin m ↦ ((√m)⁻¹ : ℂ)) ≤ B := by
-    intro m hm
-    refine ge_of_tendsto (tendsto_khinchin hp0) ?_
-    filter_upwards [eventually_ge_atTop m] with n hn
-    exact (lemma_5_1 hp).monotoneOn hm (le_trans hm hn) hn
-  rcases eq_or_ne c 0 with rfl | hc
-  · have h0 : khinchin p (0 : ι → ℂ) = 0 := by
-      simpa using khinchin_smul p 0 (0 : ι → ℂ)
-    simp [h0, norm2]
-  -- the maximum on the unit sphere
-  set S : Set (ι → ℂ) := {x | norm2 x = 1} with hS
-  have hS0 : ∀ x ∈ S, x ≠ 0 := fun x hx h ↦ by simp [hS, h, norm2] at hx
-  have hScpt : IsCompact S := by
-    refine Metric.isCompact_of_isClosed_isBounded (isClosed_eq ?_ continuous_const) ?_
-    · unfold norm2
-      fun_prop
-    refine (Metric.isBounded_closedBall (x := (0 : ι → ℂ)) (r := 1)).subset fun x hx ↦ ?_
-    rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg zero_le_one]
-    intro i
-    have h1 : ‖x i‖ ^ 2 ≤ norm2 x ^ 2 := by
-      rw [sq_norm2]
-      exact Finset.single_le_sum (f := fun j ↦ ‖x j‖ ^ 2) (fun _ _ ↦ sq_nonneg _)
-        (Finset.mem_univ i)
-    rw [show norm2 x = 1 from hx] at h1
-    exact (sq_le_one_iff₀ (norm_nonneg _)).1 (by simpa using h1)
-  have hn := norm2_pos hc
-  set c₁ : ι → ℂ := ((norm2 c)⁻¹ : ℂ) • c with hc₁
-  have hc₁S : c₁ ∈ S := by
-    change norm2 (fun j ↦ ((norm2 c)⁻¹ : ℂ) * c j) = 1
-    rw [norm2_const_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hn.le,
-      inv_mul_cancel₀ hn.ne']
-  have hcont : ContinuousOn (khinchin p) S := fun x hx ↦ by
-    obtain ⟨L, hL, -⟩ := exists_hasFDerivAt_khinchin hp1 (hS0 x hx)
-    exact hL.continuousAt.continuousWithinAt
-  obtain ⟨x, hxS, hmax⟩ := hScpt.exists_isMaxOn ⟨c₁, hc₁S⟩ hcont
-  have hx1 : norm2 x = 1 := hxS
-  -- the maximum is a Hilbert point
-  have hcrit := isCriticalOnSphere_of_isMaxOn hp1 hx1 fun y hy ↦ hmax hy
-  have hH := (lemma_1_5 hp1 hx1).1 hcrit
-  have h2 : (2 : ℝ≥0∞) < .ofReal p := by
-    rw [← ENNReal.ofReal_ofNat 2]
-    exact (ENNReal.ofReal_lt_ofReal_iff hp0).2 hp
-  have hsame := theorem_1_4 h2 hH
-  -- remove the zero coefficients
+/-- The norm of a normalized sum is at most the limit `Γ(1 + p/2)^{1/p}`. -/
+private lemma khinchin_inv_sqrt_le (hp : 2 < p) {m : ℕ} (hm : 1 ≤ m) :
+    khinchin p (fun _ : Fin m ↦ ((√m)⁻¹ : ℂ)) ≤ Real.Gamma (1 + p / 2) ^ p⁻¹ := by
+  refine ge_of_tendsto (tendsto_khinchin (by linarith : 0 < p)) ?_
+  filter_upwards [eventually_ge_atTop m] with n hn
+  exact (lemma_5_1 hp).monotoneOn hm (le_trans hm hn) hn
+
+/-- The unit sphere for `norm2` is compact. -/
+private lemma isCompact_setOf_norm2_eq_one : IsCompact {x : ι → ℂ | norm2 x = 1} := by
+  refine Metric.isCompact_of_isClosed_isBounded (isClosed_eq ?_ continuous_const) ?_
+  · unfold norm2
+    fun_prop
+  refine (Metric.isBounded_closedBall (x := (0 : ι → ℂ)) (r := 1)).subset fun x hx ↦ ?_
+  rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg zero_le_one]
+  intro i
+  have h1 : ‖x i‖ ^ 2 ≤ norm2 x ^ 2 := by
+    rw [sq_norm2]
+    exact Finset.single_le_sum (f := fun j ↦ ‖x j‖ ^ 2) (fun _ _ ↦ sq_nonneg _)
+      (Finset.mem_univ i)
+  rw [show norm2 x = 1 from hx] at h1
+  exact (sq_le_one_iff₀ (norm_nonneg _)).1 (by simpa using h1)
+
+/-- Theorem 5.2 on the unit sphere if the nonzero coefficients have the same modulus. -/
+private lemma khinchin_le_of_sameModulus (hp : 2 < p) {x : ι → ℂ} (hx1 : norm2 x = 1)
+    (hsame : SameModulus x) : khinchin p x ≤ Real.Gamma (1 + p / 2) ^ p⁻¹ := by
   classical
   set m := Fintype.card {i // x i ≠ 0}
   let e : Fin m → ι := fun k ↦ ((Fintype.equivFin {i // x i ≠ 0}).symm k).val
@@ -277,29 +271,49 @@ theorem theorem_5_2 (hp : 2 < p) (c : ι → ℂ) :
   have hrange : ∀ i ∉ range e, x i = 0 := fun i hi ↦ by
     by_contra h
     exact hi ⟨Fintype.equivFin {i // x i ≠ 0} ⟨i, h⟩, by simp [e]⟩
-  have hsum : ∑ k, ‖x (e k)‖ ^ 2 = 1 := by
-    rw [Fintype.sum_of_injective e he (fun k ↦ ‖x (e k)‖ ^ 2) (fun i ↦ ‖x i‖ ^ 2)
-      (fun i hi ↦ by simp [hrange i hi]) fun _ ↦ rfl, ← sq_norm2, hx1, one_pow]
   have hm1 : 1 ≤ m := by
-    rw [Nat.one_le_iff_ne_zero]
-    intro h
-    have : IsEmpty (Fin m) := by
-      rw [h]
-      infer_instance
-    simp at hsum
-  have hmod : ∀ k, ‖x (e k)‖ = ‖(((√m)⁻¹ : ℂ))‖ := by
-    intro k
-    have h1 : ∀ l, ‖x (e l)‖ = ‖x (e k)‖ := fun l ↦ hsame _ _ (hxe l) (hxe k)
-    simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-    rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), ← Real.sqrt_inv,
-      eq_comm, Real.sqrt_eq_iff_mul_self_eq (by positivity) (norm_nonneg _), ← sq]
-    exact inv_eq_of_mul_eq_one_right hsum
-  have hxB : khinchin p x ≤ B := by
-    rw [← khinchin_comp_injective p he hrange,
-      khinchin_congr p (c := x ∘ e) (c' := fun _ ↦ ((√m)⁻¹ : ℂ)) hmod]
-    exact hlim m hm1
+    have hx0 : x ≠ 0 := fun h ↦ by simp [h, norm2] at hx1
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hx0
+    exact Fintype.card_pos_iff.2 ⟨⟨i, hi⟩⟩
+  have hmod : ∀ k, ‖x (e k)‖ = ‖(((√m)⁻¹ : ℂ))‖ := fun k ↦ by
+    rw [norm_eq_inv_sqrt_card_of_sameModulus hx1 hsame (hxe k), norm_inv, Complex.norm_real,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _), Nat.card_eq_fintype_card]
+  rw [← khinchin_comp_injective p he hrange,
+    khinchin_congr p (c := x ∘ e) (c' := fun _ ↦ ((√m)⁻¹ : ℂ)) hmod]
+  exact khinchin_inv_sqrt_le hp hm1
+
+/-- **Theorem 5.2** (Khinchin's inequality for Steinhaus variables). For `2 < p < ∞`,
+`‖∑ c_j z_j‖_p ≤ Γ(1 + p/2)^{1/p} (∑ |c_j|²)^{1/2}`. -/
+theorem theorem_5_2 (hp : 2 < p) (c : ι → ℂ) :
+    khinchin p c ≤ Real.Gamma (1 + p / 2) ^ p⁻¹ * norm2 c := by
+  have hp0 : 0 < p := by linarith
+  have hp1 : 1 ≤ p := by linarith
+  rcases eq_or_ne c 0 with rfl | hc
+  · have h0 : khinchin p (0 : ι → ℂ) = 0 := by
+      simpa using khinchin_smul p 0 (0 : ι → ℂ)
+    simp [h0, norm2]
+  -- the maximum on the unit sphere
+  have hn := norm2_pos hc
+  set c₁ : ι → ℂ := ((norm2 c)⁻¹ : ℂ) • c with hc₁
+  have hc₁S : norm2 c₁ = 1 := by
+    change norm2 (fun j ↦ ((norm2 c)⁻¹ : ℂ) * c j) = 1
+    rw [norm2_const_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hn.le,
+      inv_mul_cancel₀ hn.ne']
+  have hcont : ContinuousOn (khinchin p) {x : ι → ℂ | norm2 x = 1} := fun x hx ↦ by
+    have hx0 : x ≠ 0 := fun h ↦ by simp [h, norm2] at hx
+    obtain ⟨L, hL, -⟩ := exists_hasFDerivAt_khinchin hp1 hx0
+    exact hL.continuousAt.continuousWithinAt
+  obtain ⟨x, hx1, hmax⟩ := isCompact_setOf_norm2_eq_one.exists_isMaxOn ⟨c₁, hc₁S⟩ hcont
+  replace hx1 : norm2 x = 1 := hx1
+  -- the maximum is a Hilbert point
+  have hcrit := isCriticalOnSphere_of_isMaxOn hp1 hx1 fun y hy ↦ hmax hy
+  have hH := (lemma_1_5 hp1 hx1).1 hcrit
+  have h2 : (2 : ℝ≥0∞) < .ofReal p := by
+    rw [← ENNReal.ofReal_ofNat 2]
+    exact (ENNReal.ofReal_lt_ofReal_iff hp0).2 hp
+  have hc1 : khinchin p c₁ ≤ Real.Gamma (1 + p / 2) ^ p⁻¹ :=
+    (hmax hc₁S).trans (khinchin_le_of_sameModulus hp hx1 (theorem_1_4 h2 hH))
   -- homogeneity
-  have hc1 : khinchin p c₁ ≤ B := (hmax hc₁S).trans hxB
   have hcc : c = (norm2 c : ℂ) • c₁ := by
     rw [hc₁, smul_smul, mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 hn.ne'), one_smul]
   conv_lhs => rw [hcc]
@@ -320,13 +334,13 @@ theorem theorem_5_2_isLeast (hp : 2 < p) :
   simpa [h] using hC d fun _ ↦ ((√d)⁻¹ : ℂ)
 
 /-- `𝒦_p` increases with `p`. -/
-private theorem khinchin_mono_exponent {q : ℝ} (hqp : q ≤ p) (c : ι → ℂ) :
+private lemma khinchin_mono_exponent {q : ℝ} (hqp : q ≤ p) (c : ι → ℂ) :
     khinchin q c ≤ khinchin p c := by
   refine ENNReal.toReal_mono (memHardy_lin c (.ofReal p)).memLp.eLpNorm_ne_top ?_
   exact eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal hqp)
 
 /-- `𝒦_2(c) = ‖c‖₂`. -/
-private theorem khinchin_two (c : ι → ℂ) : khinchin 2 c = norm2 c := by
+private lemma khinchin_two (c : ι → ℂ) : khinchin 2 c = norm2 c := by
   have h := khinchin_rpow (p := 2) two_pos c
   simp only [Real.rpow_two] at h
   rw [integral_norm_lin_sq] at h

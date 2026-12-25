@@ -47,9 +47,25 @@ theorem isHilbertPoint_lin_iff_rieszCoeff (hp : 1 ≤ p) {c : ι → ℂ} (hc : 
     exact sub_eq_zero.1 (congrFun (lin_ae_eq_zero_iff.1 hsub) j)
   · rwa [hlin, ← funext h]
 
+/-- On the unit sphere, if the nonzero coefficients have the same modulus, then it is
+`(#supp c)^{-1/2}`. -/
+theorem norm_eq_inv_sqrt_card_of_sameModulus {c : ι → ℂ} (hc : norm2 c = 1) (h : SameModulus c)
+    {j : ι} (hj : c j ≠ 0) : ‖c j‖ = (√(Nat.card {i // c i ≠ 0}))⁻¹ := by
+  classical
+  have hcard : (Nat.card {i // c i ≠ 0} : ℝ) * ‖c j‖ ^ 2 = 1 := by
+    have h1 := sq_norm2 c
+    rw [hc, one_pow] at h1
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+    conv_rhs => rw [h1]
+    rw [Finset.sum_congr rfl fun i _ ↦ show ‖c i‖ ^ 2 = if c i ≠ 0 then ‖c j‖ ^ 2 else 0 by
+      split_ifs with hi
+      · rw [h i j hi hj]
+      · simp [not_not.1 hi], ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  rw [← Real.sqrt_inv, ← Real.sqrt_sq (norm_nonneg (c j)), eq_inv_of_mul_eq_one_right hcard]
+
 /-! ### The functional `𝒦_p` -/
 
-/-- `𝒦_p` is a norm. -/
+/-- `𝒦_p(a c) = |a| 𝒦_p(c)`. -/
 theorem khinchin_smul (p : ℝ) (a : ℂ) (c : ι → ℂ) : khinchin p (a • c) = ‖a‖ * khinchin p c := by
   have h : lin (a • c) = a • lin c := by
     funext z
@@ -77,9 +93,11 @@ theorem khinchin_pos (hp : 0 < p) {c : ι → ℂ} (hc : c ≠ 0) : 0 < khinchin
 private def linCLM (z : ι → Circle) : (ι → ℂ) →L[ℝ] ℂ :=
   ∑ j, (ContinuousLinearMap.mul ℝ ℂ (z j : ℂ)).comp (ContinuousLinearMap.proj j)
 
+/-- `linCLM z x = ∑ x_j z_j`. -/
 private lemma linCLM_apply (z : ι → Circle) (x : ι → ℂ) : linCLM z x = lin x z := by
   simp [linCLM, lin, linForm, mul_comm]
 
+/-- `linCLM z` depends continuously on `z`. -/
 private lemma continuous_linCLM : Continuous (linCLM : (ι → Circle) → (ι → ℂ) →L[ℝ] ℂ) :=
   continuous_finsetSum _ fun j _ ↦
     (((ContinuousLinearMap.compL ℝ (ι → ℂ) ℂ ℂ).flip (ContinuousLinearMap.proj j)).continuous.comp
@@ -114,6 +132,7 @@ private lemma hasFDerivAt_norm_lin_rpow (p : ℝ) {c : ι → ℂ} {z : ι → C
   push_cast
   ring
 
+/-- `∑ v_j z_j · conj(|φ|^{p-2} φ)` is integrable, `p ≥ 1`. -/
 private lemma integrable_lin_mul_conj_dualFun (hp : 1 ≤ p) (c v : ι → ℂ) :
     Integrable (fun z ↦ lin v z * conj (dualFun p (lin c) z)) (haarT ι) := by
   have hm := measurable_dualFun_lin p c

@@ -24,7 +24,7 @@ namespace HilbertPoints
 variable {p : ℝ}
 
 /-- The mean of `|Re (u w)|^p` over `u ∈ 𝕋` is `κ_p |w|^p`. -/
-private theorem integral_abs_re_mul_rpow (hp : 0 < p) (w : ℂ) :
+private lemma integral_abs_re_mul_rpow (hp : 0 < p) (w : ℂ) :
     ∫ u : Circle, |((u : ℂ) * w).re| ^ p ∂haarC =
       (∫ u : Circle, |(u : ℂ).re| ^ p ∂haarC) * ‖w‖ ^ p := by
   rcases eq_or_ne w 0 with rfl | hw
@@ -91,13 +91,15 @@ theorem integral_abs_re_rpow {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 private def gaussC : Measure ℂ :=
   volume.withDensity fun w ↦ ENNReal.ofReal (Real.exp (-‖w‖ ^ 2 / 2))
 
-private theorem integral_gaussC (g : ℂ → ℝ) :
+/-- `∫ g d(gaussC) = ∫ e^{-|w|²/2} g(w) dA(w)`. -/
+private lemma integral_gaussC (g : ℂ → ℝ) :
     ∫ w, g w ∂gaussC = ∫ w : ℂ, Real.exp (-‖w‖ ^ 2 / 2) * g w := by
   rw [gaussC, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp [ENNReal.toReal_ofReal (Real.exp_nonneg _)]
 
-private theorem integral_norm_rpow_gaussC (hp : 0 < p) :
+/-- `∫ |w|^p e^{-|w|²/2} dA(w) = 2π · 2^{p/2} Γ(1 + p/2)`. -/
+private lemma integral_norm_rpow_gaussC (hp : 0 < p) :
     ∫ w, ‖w‖ ^ p ∂gaussC = 2 * Real.pi * (2 ^ (p / 2) * Real.Gamma (1 + p / 2)) := by
   have h := Complex.integral_rpow_mul_exp_neg_mul_rpow (p := 2) (q := p) (b := 1 / 2)
     one_le_two (by linarith) (by norm_num)
@@ -112,7 +114,8 @@ private theorem integral_norm_rpow_gaussC (hp : 0 < p) :
     Real.rpow_neg zero_le_two, inv_inv, Real.rpow_add two_pos, Real.rpow_one]
   ring
 
-private theorem integral_abs_re_rpow_gaussC :
+/-- `∫ |Re w|^p e^{-|w|²/2} dA(w) = 2π E |N|^p` for a standard normal variable `N`. -/
+private lemma integral_abs_re_rpow_gaussC :
     ∫ w, |w.re| ^ p ∂gaussC = 2 * Real.pi * ∫ x, |x| ^ p ∂gaussianReal 0 1 := by
   have h1 : ∫ w, |w.re| ^ p ∂gaussC =
       ∫ x : ℝ × ℝ, (Real.exp (-x.1 ^ 2 / 2) * |x.1| ^ p) * Real.exp (-x.2 ^ 2 / 2) := by
@@ -140,7 +143,8 @@ private theorem integral_abs_re_rpow_gaussC :
       (fun y : ℝ ↦ Real.exp (-y ^ 2 / 2)), h2, h3, mul_right_comm,
     Real.mul_self_sqrt (by positivity)]
 
-private theorem map_rotation_gaussC (u : Circle) : gaussC.map (fun w ↦ (u : ℂ) * w) = gaussC := by
+/-- `gaussC` is invariant under the rotations. -/
+private lemma map_rotation_gaussC (u : Circle) : gaussC.map (fun w ↦ (u : ℂ) * w) = gaussC := by
   have hm : Measurable fun w : ℂ ↦ (u : ℂ) * w := by fun_prop
   refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
   have hρ : Measurable fun w : ℂ ↦ ENNReal.ofReal (Real.exp (-‖w‖ ^ 2 / 2)) := by fun_prop
@@ -183,9 +187,60 @@ theorem integral_abs_rpow_gaussianReal (hp : 0 < p) :
   rw [h]
   ring
 
+/-- The truncated power `x ↦ min(|x|, K)^p` as a bounded continuous function. -/
+private def truncPow {p K : ℝ} (hp : 0 ≤ p) (hK : 0 ≤ K) : BoundedContinuousFunction ℝ ℝ :=
+  BoundedContinuousFunction.ofNormedAddCommGroup (fun x ↦ (min |x| K) ^ p)
+    ((continuous_abs.min continuous_const).rpow_const fun _ ↦ Or.inr hp) (K ^ p) fun x ↦ by
+      have h0 : 0 ≤ min |x| K := le_min (abs_nonneg _) hK
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg h0 _)]
+      exact Real.rpow_le_rpow h0 (min_le_right _ _) hp
+
+/-- `0 ≤ |x|^p - min(|x|, K)^p ≤ K^{p-2m} x^{2m}` for `0 < p < 2m` and `K > 0`. -/
+private lemma abs_rpow_sub_truncPow {m : ℕ} {K : ℝ} (hp : 0 ≤ p) (hpm : p < 2 * m) (hK : 0 < K)
+    (x : ℝ) : 0 ≤ |x| ^ p - truncPow hp hK.le x ∧
+      |x| ^ p - truncPow hp hK.le x ≤ K ^ (p - 2 * m) * x ^ (2 * m) := by
+  change 0 ≤ |x| ^ p - (min |x| K) ^ p ∧ |x| ^ p - (min |x| K) ^ p ≤ _
+  have hx2 : 0 ≤ x ^ (2 * m) := (even_two_mul m).pow_nonneg x
+  rcases le_total |x| K with hx | hx
+  · rw [min_eq_left hx, sub_self]
+    exact ⟨le_rfl, mul_nonneg (Real.rpow_nonneg hK.le _) hx2⟩
+  rw [min_eq_right hx]
+  have hx0 : 0 < |x| := hK.trans_le hx
+  refine ⟨sub_nonneg.2 (Real.rpow_le_rpow hK.le hx hp), ?_⟩
+  refine (sub_le_self _ (Real.rpow_nonneg hK.le _)).trans ?_
+  have e : |x| ^ p = |x| ^ (p - 2 * m) * x ^ (2 * m) := by
+    rw [← (even_two_mul m).pow_abs x, ← Real.rpow_natCast |x|, ← Real.rpow_add hx0]
+    push_cast
+    ring_nf
+  rw [e]
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hK hx (by linarith)) hx2
+
+/-- The error of the truncation is at most `K^{p-2m}` times a bound of the moment of order `2m`. -/
+private lemma dist_integral_truncPow_le {m : ℕ} {K C : ℝ} (hp : 0 ≤ p) (hpm : p < 2 * m)
+    (hK : 0 < K) (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    (hi : Integrable (fun x ↦ x ^ (2 * m)) μ) (hle : ∫ x, x ^ (2 * m) ∂μ ≤ C) :
+    dist (∫ x, |x| ^ p ∂μ) (∫ x, truncPow hp hK.le x ∂μ) ≤ K ^ (p - 2 * m) * C := by
+  have hb := abs_rpow_sub_truncPow hp hpm hK
+  have hmin := (truncPow hp hK.le).integrable μ
+  have hpint : Integrable (fun x : ℝ ↦ |x| ^ p) μ := by
+    have hc : AEStronglyMeasurable (fun x : ℝ ↦ |x| ^ p - truncPow hp hK.le x) μ :=
+      ((continuous_abs.rpow_const fun _ ↦ Or.inr hp).sub
+        (truncPow hp hK.le).continuous).aestronglyMeasurable
+    have hd : Integrable (fun x : ℝ ↦ |x| ^ p - truncPow hp hK.le x) μ :=
+      (hi.const_mul (K ^ (p - 2 * m))).mono' hc (ae_of_all _ fun x ↦ by
+        rw [Real.norm_of_nonneg (hb x).1]
+        exact (hb x).2)
+    exact (hd.add hmin).congr (ae_of_all _ fun x ↦ by simp)
+  rw [Real.dist_eq, ← integral_sub hpint hmin, abs_of_nonneg (integral_nonneg fun x ↦ (hb x).1)]
+  calc ∫ x, |x| ^ p - truncPow hp hK.le x ∂μ ≤ ∫ x, K ^ (p - 2 * m) * x ^ (2 * m) ∂μ :=
+        MeasureTheory.integral_mono (hpint.sub hmin) (hi.const_mul _) fun x ↦ (hb x).2
+    _ ≤ K ^ (p - 2 * m) * C := by
+        rw [integral_const_mul]
+        exact mul_le_mul_of_nonneg_left hle (Real.rpow_nonneg hK.le _)
+
 /-- Convergence in law together with a uniform bound of the moments of order `2m` gives the
 convergence of the absolute moments of order `p < 2m`. -/
-private theorem tendsto_integral_abs_rpow_of_moment_le {ν : ℕ → ProbabilityMeasure ℝ}
+private lemma tendsto_integral_abs_rpow_of_moment_le {ν : ℕ → ProbabilityMeasure ℝ}
     {ν₀ : ProbabilityMeasure ℝ} (h : Tendsto ν atTop (𝓝 ν₀)) {m : ℕ} (hp : 0 < p)
     (hpm : p < 2 * m) {C : ℝ}
     (hint : ∀ n, Integrable (fun x ↦ x ^ (2 * m)) (ν n : Measure ℝ))
@@ -194,78 +249,25 @@ private theorem tendsto_integral_abs_rpow_of_moment_le {ν : ℕ → Probability
     (hC₀ : ∫ x, x ^ (2 * m) ∂(ν₀ : Measure ℝ) ≤ C) :
     Tendsto (fun n ↦ ∫ x, |x| ^ p ∂(ν n : Measure ℝ)) atTop
       (𝓝 (∫ x, |x| ^ p ∂(ν₀ : Measure ℝ))) := by
-  have key : ∀ (μ : Measure ℝ) [IsProbabilityMeasure μ], Integrable (fun x ↦ x ^ (2 * m)) μ →
-      ∫ x, x ^ (2 * m) ∂μ ≤ C → ∀ K : ℝ, 0 < K →
-      dist (∫ x, |x| ^ p ∂μ) (∫ x, (min |x| K) ^ p ∂μ) ≤ K ^ (p - 2 * m) * C := by
-    intro μ _ hi hle K hK
-    have hmin : Integrable (fun x : ℝ ↦ (min |x| K) ^ p) μ := by
-      refine Integrable.of_bound ?_ (K ^ p) (ae_of_all _ fun x ↦ ?_)
-      · exact ((continuous_abs.min continuous_const).rpow_const
-          fun _ ↦ Or.inr hp.le).aestronglyMeasurable
-      · have h0 : 0 ≤ min |x| K := le_min (abs_nonneg _) hK.le
-        rw [Real.norm_of_nonneg (Real.rpow_nonneg h0 _)]
-        exact Real.rpow_le_rpow h0 (min_le_right _ _) hp.le
-    have hb : ∀ x : ℝ, 0 ≤ |x| ^ p - (min |x| K) ^ p ∧
-        |x| ^ p - (min |x| K) ^ p ≤ K ^ (p - 2 * m) * x ^ (2 * m) := by
-      intro x
-      have hx2 : 0 ≤ x ^ (2 * m) := (even_two_mul m).pow_nonneg x
-      rcases le_total |x| K with hx | hx
-      · rw [min_eq_left hx, sub_self]
-        exact ⟨le_rfl, mul_nonneg (Real.rpow_nonneg hK.le _) hx2⟩
-      rw [min_eq_right hx]
-      have hx0 : 0 < |x| := hK.trans_le hx
-      refine ⟨sub_nonneg.2 (Real.rpow_le_rpow hK.le hx hp.le), ?_⟩
-      refine (sub_le_self _ (Real.rpow_nonneg hK.le _)).trans ?_
-      have e : |x| ^ p = |x| ^ (p - 2 * m) * x ^ (2 * m) := by
-        rw [← (even_two_mul m).pow_abs x, ← Real.rpow_natCast |x|, ← Real.rpow_add hx0]
-        push_cast
-        ring_nf
-      rw [e]
-      exact mul_le_mul_of_nonneg_right
-        (Real.rpow_le_rpow_of_nonpos hK hx (by linarith)) hx2
-    have hpint : Integrable (fun x : ℝ ↦ |x| ^ p) μ := by
-      have hc : AEStronglyMeasurable (fun x : ℝ ↦ |x| ^ p - (min |x| K) ^ p) μ :=
-        ((continuous_abs.rpow_const fun _ ↦ Or.inr hp.le).sub
-          ((continuous_abs.min continuous_const).rpow_const
-            fun _ ↦ Or.inr hp.le)).aestronglyMeasurable
-      have hd : Integrable (fun x : ℝ ↦ |x| ^ p - (min |x| K) ^ p) μ :=
-        (hi.const_mul (K ^ (p - 2 * m))).mono' hc (ae_of_all _ fun x ↦ by
-          rw [Real.norm_of_nonneg (hb x).1]
-          exact (hb x).2)
-      exact (hd.add hmin).congr (ae_of_all _ fun x ↦ by simp)
-    rw [Real.dist_eq, ← integral_sub hpint hmin, abs_of_nonneg
-      (integral_nonneg fun x ↦ (hb x).1)]
-    calc ∫ x, |x| ^ p - (min |x| K) ^ p ∂μ ≤ ∫ x, K ^ (p - 2 * m) * x ^ (2 * m) ∂μ :=
-          MeasureTheory.integral_mono (hpint.sub hmin) (hi.const_mul _) fun x ↦ (hb x).2
-      _ ≤ K ^ (p - 2 * m) * C := by
-          rw [integral_const_mul]
-          exact mul_le_mul_of_nonneg_left hle (Real.rpow_nonneg hK.le _)
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
   have hlim : Tendsto (fun K : ℝ ↦ K ^ (p - 2 * m) * C) atTop (𝓝 0) := by
     have := (tendsto_rpow_neg_atTop (show (0 : ℝ) < 2 * m - p by linarith)).mul_const C
     simpa only [neg_sub, zero_mul] using this
   obtain ⟨K, hK, hK0⟩ := ((hlim.eventually (gt_mem_nhds (show (0 : ℝ) < ε / 3 by positivity))).and
     (eventually_gt_atTop 0)).exists
-  let g : BoundedContinuousFunction ℝ ℝ := BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun x ↦ (min |x| K) ^ p)
-    ((continuous_abs.min continuous_const).rpow_const fun _ ↦ Or.inr hp.le) (K ^ p) fun x ↦ by
-      have h0 : 0 ≤ min |x| K := le_min (abs_nonneg _) hK0.le
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg h0 _)]
-      exact Real.rpow_le_rpow h0 (min_le_right _ _) hp.le
-  have hg := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h g
+  have hg := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h (truncPow hp.le hK0.le)
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hg (ε / 3) (by positivity)
   refine ⟨N, fun n hn ↦ ?_⟩
-  have h1 := key (ν n) (hint n) (hC n) K hK0
-  have h2 := key ν₀ hint₀ hC₀ K hK0
+  have h1 := dist_integral_truncPow_le hp.le hpm hK0 (ν n : Measure ℝ) (hint n) (hC n)
+  have h2 := dist_integral_truncPow_le hp.le hpm hK0 (ν₀ : Measure ℝ) hint₀ hC₀
   rw [dist_comm] at h2
-  have h3 : dist (∫ x, (min |x| K) ^ p ∂(ν n : Measure ℝ))
-      (∫ x, (min |x| K) ^ p ∂(ν₀ : Measure ℝ)) < ε / 3 := hN n hn
-  refine (dist_triangle4 _ (∫ x, (min |x| K) ^ p ∂(ν n : Measure ℝ))
-    (∫ x, (min |x| K) ^ p ∂(ν₀ : Measure ℝ)) _).trans_lt ?_
+  have h3 := hN n hn
+  refine (dist_triangle4 _ (∫ x, truncPow hp.le hK0.le x ∂(ν n : Measure ℝ))
+    (∫ x, truncPow hp.le hK0.le x ∂(ν₀ : Measure ℝ)) _).trans_lt ?_
   linarith
 
 /-- The variables `√2 Re z_k` have mean `0`. -/
-private theorem integral_sqrt_two_mul_re : ∫ u : Circle, √2 * (u : ℂ).re ∂haarC = 0 := by
+private lemma integral_sqrt_two_mul_re : ∫ u : Circle, √2 * (u : ℂ).re ∂haarC = 0 := by
   have h : ∫ u : Circle, (u : ℂ) ∂haarC = 0 := by
     have := integral_coe_zpow_haarMeasure 1
     simpa [haarC] using this
@@ -277,7 +279,7 @@ private theorem integral_sqrt_two_mul_re : ∫ u : Circle, √2 * (u : ℂ).re �
   rw [integral_const_mul, h2, mul_zero]
 
 /-- The variables `√2 Re z_k` have variance `1`. -/
-private theorem integral_sqrt_two_mul_re_sq :
+private lemma integral_sqrt_two_mul_re_sq :
     ∫ u : Circle, (√2 * (u : ℂ).re) ^ 2 ∂haarC = 1 := by
   have h : ∫ u : Circle, (u : ℂ) ^ 2 ∂haarC = 0 := by
     have := integral_coe_zpow_haarMeasure 2
@@ -301,15 +303,17 @@ private theorem integral_sqrt_two_mul_re_sq :
 private def reSum (d : ℕ) (z : Fin d → Circle) : ℝ :=
   √2 * (lin (fun _ : Fin d ↦ ((√d)⁻¹ : ℂ)) z).re
 
-private theorem continuous_reSum (d : ℕ) : Continuous (reSum d) :=
+/-- `reSum d` is continuous. -/
+private lemma continuous_reSum (d : ℕ) : Continuous (reSum d) :=
   continuous_const.mul (Complex.continuous_re.comp (continuous_lin _))
 
-private theorem integrable_comp_reSum (d : ℕ) {g : ℝ → ℝ} (hg : Continuous g) :
+/-- Continuous functions of `reSum d` are integrable. -/
+private lemma integrable_comp_reSum (d : ℕ) {g : ℝ → ℝ} (hg : Continuous g) :
     Integrable (fun z ↦ g (reSum d z)) (haarT (Fin d)) :=
   integrable_of_continuous_haarT (hg.comp (continuous_reSum d))
 
 /-- The moments of even order of the normalized real parts are bounded. -/
-private theorem integral_reSum_pow_le (d m : ℕ) :
+private lemma integral_reSum_pow_le (d m : ℕ) :
     ∫ z, reSum d z ^ (2 * m) ∂haarT (Fin d) ≤ 2 ^ m * m.factorial := by
   set c : Fin d → ℂ := fun _ ↦ ((√d)⁻¹ : ℂ) with hc
   have h1 : norm2 c ≤ 1 := by
@@ -338,7 +342,7 @@ private theorem integral_reSum_pow_le (d m : ℕ) :
         exact Real.sqrt_nonneg _
 
 /-- The first `d` coordinates of a sequence of independent Steinhaus variables. -/
-private theorem measurePreserving_finCoords (d : ℕ) :
+private lemma measurePreserving_finCoords (d : ℕ) :
     MeasurePreserving (fun (ω : ℕ → Circle) (i : Fin d) ↦ ω i)
       (Measure.infinitePi fun _ ↦ haarC) (haarT (Fin d)) := by
   refine ⟨by fun_prop, ?_⟩
@@ -347,7 +351,7 @@ private theorem measurePreserving_finCoords (d : ℕ) :
   rfl
 
 /-- The central limit theorem for the normalized sums of the variables `√2 Re z_k`. -/
-private theorem tendsto_map_reSum :
+private lemma tendsto_map_reSum :
     Tendsto (β := ProbabilityMeasure ℝ)
       (fun d : ℕ ↦ ⟨(haarT (Fin d)).map (reSum d),
         inferInstance⟩) atTop
