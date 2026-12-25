@@ -64,7 +64,7 @@ Not formalized: (1.6) for `p < 2` with the best lower constant (Sawa, König–K
 - [comparator](https://github.com/leanprover/comparator) checks the 67 main theorems. `HilbertPointsChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
 - `lake build` gives no warning in `HilbertPoints/` (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 - The axioms of all the theorems of `HilbertPoints/` are `propext`, `Classical.choice` and `Quot.sound`.
-- `HilbertPoints/` has 28 files and about 12560 lines.
+- `HilbertPoints/` has 28 files and about 12840 lines.
 
 ## Building
 

@@ -71,7 +71,7 @@ classification:
 
 status:
   scope: >-
-    Proved: all the numbered results of the paper, and that Conjecture 3.1 is false. About 12560 lines in
+    Proved: all the numbered results of the paper, and that Conjecture 3.1 is false. About 12840 lines in
     HilbertPoints/ (28 files). No sorry, axiom or native_decide; no linter warning with the Mathlib standard
     set; 67 main theorems checked by lake comparator.
   sorry_count: 0
@@ -493,7 +493,7 @@ automation:
         git worktree with a memory-capped build wrapper; a script compared at every merge the public statements
         with the reviewed ones.
       cost:
-        wall_time: "about 5 hours of work"
+        wall_time: "about 3 hours of work"
         spend_usd: "subscription-based usage"
         hardware: "API-only; Lean builds on one Linux workstation"
       prompting_notes: >-
